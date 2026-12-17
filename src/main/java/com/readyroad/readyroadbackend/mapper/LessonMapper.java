@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Map;
 
 @Component
 public class LessonMapper {
@@ -46,7 +47,8 @@ public class LessonMapper {
     }
 
     /** Map entity → full detail response (with pages). */
-    public LessonDetailResponse toDetailResponse(Lesson lesson) {
+    public LessonDetailResponse toDetailResponse(
+            Lesson lesson, Map<String, Map<String, String>> publishedSeo) {
         List<LessonPageResponse> pages = lesson.getPages().stream()
                 .map(this::toPageResponse)
                 .toList();
@@ -65,7 +67,8 @@ public class LessonMapper {
                 lesson.getDescriptionAr(),
                 lesson.getDisplayOrder(),
                 lesson.getEstimatedMinutes(),
-                pages);
+                pages,
+                publishedSeo);
     }
 
     /** Map page entity → page response. */

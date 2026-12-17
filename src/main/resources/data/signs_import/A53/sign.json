@@ -5,39 +5,39 @@
   "serious_violation": false,
   "i18n": {
     "NL": {
-      "name": "A53 - Verzinkbare paaltjes (vanaf 1 juni 2027)",
-      "summary": "A53 zal vanaf 1 juni 2027 waarschuwen voor verzinkbare paaltjes. Het huidige verkeersreglement van 1975 bevat A53 nog niet.",
-      "description": "Toekomstig gevaarsbord uit de Code van de openbare weg van 3 juni 2024. Het duidt vanaf de inwerkingtreding op 1 juni 2027 verzinkbare paaltjes in de rijbaan aan.",
-      "driver_guidance": "Vanaf 1 juni 2027: nader met aangepaste snelheid en wees voorbereid om te stoppen wanneer een verzinkbaar paaltje de doorgang afsluit.",
+      "name": "A53 - Verzinkbare paaltjes (vanaf 1 januari 2028)",
+      "summary": "A53 zal vanaf 1 januari 2028 waarschuwen voor verzinkbare paaltjes. Het huidige verkeersreglement van 1975 bevat A53 nog niet.",
+      "description": "Toekomstig gevaarsbord uit de Code van de openbare weg van 3 juni 2024. Het duidt vanaf de inwerkingtreding, momenteel gepland op 1 januari 2028, verzinkbare paaltjes in de rijbaan aan.",
+      "driver_guidance": "Vanaf 1 januari 2028: nader met aangepaste snelheid en wees voorbereid om te stoppen wanneer een verzinkbaar paaltje de doorgang afsluit.",
       "exceptions": [
-        "Tot en met 31 mei 2027 behoort A53 niet tot de gevaarsborden van het verkeersreglement van 1975."
+        "A53 behoort niet tot de gevaarsborden van het verkeersreglement van 1975."
       ]
     },
     "EN": {
-      "name": "A53 - Retractable bollards (from 1 June 2027)",
-      "summary": "From 1 June 2027, A53 will warn of retractable bollards. A53 is not included in the current 1975 Road Code.",
-      "description": "Future danger sign under the Code of the Public Road of 3 June 2024. From its entry into force on 1 June 2027, it indicates retractable bollards in the carriageway.",
-      "driver_guidance": "From 1 June 2027: approach at an appropriate speed and be ready to stop when a retractable bollard closes the passage.",
+      "name": "A53 - Retractable bollards (from 1 January 2028)",
+      "summary": "From 1 January 2028, A53 will warn of retractable bollards. A53 is not included in the current 1975 Road Code.",
+      "description": "Future danger sign under the Code of the Public Road of 3 June 2024. From its entry into force, currently scheduled for 1 January 2028, it indicates retractable bollards in the carriageway.",
+      "driver_guidance": "From 1 January 2028: approach at an appropriate speed and be ready to stop when a retractable bollard closes the passage.",
       "exceptions": [
-        "Until 31 May 2027, A53 is not one of the danger signs in the 1975 Road Code."
+        "A53 is not one of the danger signs in the 1975 Road Code."
       ]
     },
     "FR": {
-      "name": "A53 - Bornes escamotables (à partir du 1er juin 2027)",
-      "summary": "À partir du 1er juin 2027, A53 signalera des bornes escamotables. A53 ne figure pas encore dans le Code de la route de 1975 actuellement applicable.",
-      "description": "Futur signal de danger du Code de la voie publique du 3 juin 2024. À partir de son entrée en vigueur le 1er juin 2027, il indiquera des bornes escamotables sur la chaussée.",
-      "driver_guidance": "À partir du 1er juin 2027 : approchez à une vitesse adaptée et soyez prêt à vous arrêter lorsqu'une borne escamotable ferme le passage.",
+      "name": "A53 - Bornes escamotables (à partir du 1er janvier 2028)",
+      "summary": "À partir du 1er janvier 2028, A53 signalera des bornes escamotables. A53 ne figure pas encore dans le Code de la route de 1975 actuellement applicable.",
+      "description": "Futur signal de danger du Code de la voie publique du 3 juin 2024. À partir de son entrée en vigueur, actuellement prévue le 1er janvier 2028, il indiquera des bornes escamotables sur la chaussée.",
+      "driver_guidance": "À partir du 1er janvier 2028 : approchez à une vitesse adaptée et soyez prêt à vous arrêter lorsqu'une borne escamotable ferme le passage.",
       "exceptions": [
-        "Jusqu'au 31 mai 2027 inclus, A53 ne fait pas partie des signaux de danger du Code de la route de 1975."
+        "A53 ne fait pas partie des signaux de danger du Code de la route de 1975."
       ]
     },
     "AR": {
-      "name": "A53 - أعمدة قابلة للسحب (اعتبارًا من 1 يونيو 2027)",
-      "summary": "اعتبارًا من 1 يونيو 2027 ستحذر A53 من أعمدة قابلة للسحب. لا تتضمن قواعد السير الحالية لعام 1975 العلامة A53.",
-      "description": "علامة خطر مستقبلية بموجب قانون الطريق العام الصادر في 3 يونيو 2024. واعتبارًا من دخوله حيز التنفيذ في 1 يونيو 2027 ستشير إلى أعمدة قابلة للسحب داخل الطريق.",
-      "driver_guidance": "اعتبارًا من 1 يونيو 2027: اقترب بسرعة ملائمة واستعد للتوقف عندما يغلق عمود قابل للسحب الممر.",
+      "name": "A53 - أعمدة قابلة للسحب (اعتبارًا من 1 يناير 2028)",
+      "summary": "اعتبارًا من 1 يناير 2028 ستحذر A53 من أعمدة قابلة للسحب. لا تتضمن قواعد السير الحالية لعام 1975 العلامة A53.",
+      "description": "علامة خطر مستقبلية بموجب قانون الطريق العام الصادر في 3 يونيو 2024. واعتبارًا من دخوله حيز التنفيذ، المقرر حاليًا في 1 يناير 2028، ستشير إلى أعمدة قابلة للسحب داخل الطريق.",
+      "driver_guidance": "اعتبارًا من 1 يناير 2028: اقترب بسرعة ملائمة واستعد للتوقف عندما يغلق عمود قابل للسحب الممر.",
       "exceptions": [
-        "حتى 31 مايو 2027 لا تكون A53 من علامات الخطر الواردة في قواعد السير لعام 1975."
+        "لا تكون A53 من علامات الخطر الواردة في قواعد السير لعام 1975."
       ]
     }
   }

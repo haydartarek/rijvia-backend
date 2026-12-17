@@ -8,6 +8,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataAccessException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -15,6 +16,7 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.TransactionException;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
@@ -122,8 +124,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 UserDetails userDetails = this.userDetailsService.loadUserByUsername(username);
                 log.debug("✅ User details loaded from database");
 
-                // Validate token
-                if (jwtService.validateToken(jwt, userDetails)
+                // Validate token. A locked or deactivated account loses access at once,
+                // even though its token has not expired yet.
+                if (userDetails.isEnabled()
+                        && userDetails.isAccountNonLocked()
+                        && jwtService.validateToken(jwt, userDetails)
                         && authenticationTokenService.isSessionActive(jwt, userDetails)) {
 
                     // Create authentication token
@@ -146,6 +151,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         } catch (UsernameNotFoundException e) {
             SecurityContextHolder.clearContext();
             log.warn("⚠️ Ignoring stale JWT for missing user '{}' on {} {}", username, method, requestURI);
+        } catch (DataAccessException | TransactionException e) {
+            // The token was not judged: the database could not be asked. Answering 401
+            // here would make the web app sign the learner out, possibly mid-exam.
+            SecurityContextHolder.clearContext();
+            log.error("❌ Cannot check the account for {} {}: {}", method, requestURI, e.getMessage());
+            writeServiceBusy(response);
+            return;
         } catch (Exception e) {
             SecurityContextHolder.clearContext();
             log.error("❌ Cannot set user authentication for {} {}: {}", method, requestURI, e.getMessage());
@@ -154,5 +166,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         // Continue filter chain
         filterChain.doFilter(request, response);
+    }
+
+    /** The request could not be served, not refused: the web app keeps the learner signed in on 503. */
+    static void writeServiceBusy(HttpServletResponse response) throws IOException {
+        response.setStatus(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
+        response.setHeader("Retry-After", "5");
+        response.setContentType("application/json");
+        response.getWriter().write(
+                "{\"error\":\"Service Unavailable\",\"message\":\"The service is busy. Please try again.\"}");
     }
 }

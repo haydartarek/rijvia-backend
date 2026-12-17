@@ -57,13 +57,16 @@ public class PasswordResetService {
      */
     @Transactional
     public void forgotPassword(String email, String language) {
-        userRepository.findByEmail(email).ifPresent(user -> {
+        // Login ignores letter case, so reset must too.
+        userRepository.findByEmailIgnoreCase(email).ifPresent(user -> {
             // Delete any previous (unused / expired) tokens for this user
             tokenRepository.deleteAllByUserId(user.getId());
 
             // Create a new token
+            // Only the hash is stored, so a database leak does not give working reset links.
+            String rawToken = UUID.randomUUID().toString();
             PasswordResetToken prt = new PasswordResetToken();
-            prt.setToken(UUID.randomUUID().toString());
+            prt.setToken(hashToken(rawToken));
             prt.setUser(user);
             prt.setExpiresAt(LocalDateTime.now().plusMinutes(TOKEN_EXPIRY_MINUTES));
             prt.setUsed(false);
@@ -71,9 +74,19 @@ public class PasswordResetService {
 
             // Send email asynchronously
             emailService.sendPasswordResetEmail(
-                    email, prt.getToken(), user.getFullName(), resolveLanguage(language, user.getPreferredLanguage()));
+                    email, rawToken, user.getFullName(), resolveLanguage(language, user.getPreferredLanguage()));
             log.info("Password reset token issued for userId={}", user.getId());
         });
+    }
+
+    static String hashToken(String rawToken) {
+        try {
+            byte[] digest = java.security.MessageDigest.getInstance("SHA-256")
+                    .digest(rawToken.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            return java.util.HexFormat.of().formatHex(digest);
+        } catch (java.security.NoSuchAlgorithmException ex) {
+            throw new IllegalStateException("SHA-256 is not available", ex);
+        }
     }
 
     private static String resolveLanguage(String requested, String preferred) {
@@ -89,7 +102,8 @@ public class PasswordResetService {
      */
     @Transactional
     public void resetPassword(String token, String newPassword) {
-        PasswordResetToken prt = tokenRepository.findByToken(token)
+        PasswordResetToken prt = (token == null ? java.util.Optional.<PasswordResetToken>empty()
+                : tokenRepository.findByToken(hashToken(token)))
                 .orElseThrow(() -> new IllegalArgumentException(messages.get("auth.reset_password.invalid_link")));
 
         if (prt.getUsed()) {

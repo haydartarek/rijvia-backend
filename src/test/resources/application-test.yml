@@ -1,8 +1,7 @@
 # ========================================
 # Test Profile Configuration
-# Uses H2 in-memory database so unit tests
-# and simple @SpringBootTest classes can
-# run without an external MySQL instance.
+# Tests run on PostgreSQL: add
+# @ContextConfiguration(initializers = PostgresTestDatabase.class)
 # ========================================
 
 spring:
@@ -13,22 +12,17 @@ spring:
     mode: dev          # disable full security in tests
 
   datasource:
-    url: jdbc:h2:mem:readyroad_${random.uuid};DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE;MODE=MYSQL
-    username: sa
-    password:
-    driver-class-name: org.h2.Driver
+    # Deliberately unreachable: PostgresTestDatabase replaces it, and a test
+    # without that initializer fails instead of reaching a real database.
+    url: jdbc:postgresql://database.invalid:5432/none
+    username: none
+    driver-class-name: org.postgresql.Driver
 
   jpa:
-    hibernate:
-      ddl-auto: create-drop      # auto-create schema from entities
     show-sql: false
     properties:
       hibernate:
         format_sql: false
-    defer-datasource-initialization: true
-
-  flyway:
-    enabled: false               # skip Flyway - H2 schema comes from Hibernate
 
 server:
   port: 0                         # random port for parallel test safety

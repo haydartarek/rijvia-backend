@@ -19,6 +19,8 @@ import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
+import com.readyroad.readyroadbackend.testsupport.PostgresTestDatabase;
+import org.springframework.test.context.ContextConfiguration;
 
 import static org.assertj.core.api.Assertions.*;
 
@@ -36,6 +38,7 @@ import static org.assertj.core.api.Assertions.*;
  */
 @SpringBootTest
 @ActiveProfiles("test")
+@ContextConfiguration(initializers = PostgresTestDatabase.class)
 @Import(TestDataSeederConfig.class)
 @Transactional
 @DisplayName("Story B2: Overall User Progress Integration Tests")

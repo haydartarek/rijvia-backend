@@ -2,5 +2,6 @@ package com.readyroad.readyroadbackend.domain.enums;
 
 public enum LessonVersionSource {
     BASELINE,
-    CMS
+    CMS,
+    CONTENT_RELEASE
 }

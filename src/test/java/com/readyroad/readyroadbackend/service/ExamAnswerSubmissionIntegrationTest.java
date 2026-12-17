@@ -224,6 +224,7 @@ class ExamAnswerSubmissionIntegrationTest extends BaseIntegrationTest {
                 option1.setOptionTextNl("Optie 1");
                 option1.setOptionTextFr("Option 1");
                 option1.setIsCorrect(true);
+                option1.setDisplayOrder(1);
                 option1.setQuestion(separateQuestion);
                 options.add(option1);
 
@@ -233,6 +234,7 @@ class ExamAnswerSubmissionIntegrationTest extends BaseIntegrationTest {
                 option2.setOptionTextNl("Optie 2");
                 option2.setOptionTextFr("Option 2");
                 option2.setIsCorrect(false);
+                option2.setDisplayOrder(2);
                 option2.setQuestion(separateQuestion);
                 options.add(option2);
 

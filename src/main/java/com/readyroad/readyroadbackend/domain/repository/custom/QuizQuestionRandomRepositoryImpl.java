@@ -6,7 +6,6 @@ import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.Query;
 import org.springframework.transaction.annotation.Transactional;
 
-import javax.sql.DataSource;
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -20,12 +19,6 @@ public class QuizQuestionRandomRepositoryImpl implements QuizQuestionRandomRepos
 
     @PersistenceContext
     private EntityManager entityManager;
-
-    private final DatabaseDialectResolver dialectResolver;
-
-    public QuizQuestionRandomRepositoryImpl(DataSource dataSource) {
-        this.dialectResolver = new DatabaseDialectResolver(dataSource);
-    }
 
     @Override
     public List<QuizQuestion> findRandomQuestions() {
@@ -98,14 +91,14 @@ public class QuizQuestionRandomRepositoryImpl implements QuizQuestionRandomRepos
     }
 
     @Override
-    public List<QuizQuestion> findCooldownEligibleTheoryQuestions(
+    public List<Long> findCooldownEligibleTheoryQuestionIds(
             Long userId,
             String languageCode,
             LocalDateTime cooldownCutoff) {
         Query query = cooldownEligibleTheoryQuery("", localeColumns(languageCode));
         query.setParameter("userId", userId);
         query.setParameter("cooldownCutoff", cooldownCutoff);
-        return fetchQuestionsInOrder(idResults(query));
+        return idResults(query);
     }
 
     @Override
@@ -126,13 +119,11 @@ public class QuizQuestionRandomRepositoryImpl implements QuizQuestionRandomRepos
     }
 
     private Query randomQuery(String sql) {
-        String randomFunction = dialectResolver.dialect().randomFunction();
-        return entityManager.createNativeQuery(sql + " ORDER BY " + randomFunction + "()");
+        return entityManager.createNativeQuery(sql + " ORDER BY RANDOM()");
     }
 
     private Query randomEntityQuery(String sql, Class<?> entityType) {
-        String randomFunction = dialectResolver.dialect().randomFunction();
-        return entityManager.createNativeQuery(sql + " ORDER BY " + randomFunction + "()", entityType);
+        return entityManager.createNativeQuery(sql + " ORDER BY RANDOM()", entityType);
     }
 
     private Query cooldownEligibleTheoryQuery(String additionalFilter) {
@@ -140,7 +131,6 @@ public class QuizQuestionRandomRepositoryImpl implements QuizQuestionRandomRepos
     }
 
     private Query cooldownEligibleTheoryQuery(String additionalFilter, LocaleColumns locale) {
-        String randomFunction = dialectResolver.dialect().randomFunction();
         String sql = """
                 SELECT q.id
                 FROM quiz_questions q
@@ -175,7 +165,8 @@ public class QuizQuestionRandomRepositoryImpl implements QuizQuestionRandomRepos
                 ORDER BY COALESCE(h.times_presented, 0) ASC,
                          COALESCE(exposure.presentations, 0) ASC,
                          h.last_presented_at ASC,
-                """ + randomFunction + "()";
+                         RANDOM()
+                """;
         sql = sql.formatted(
                 usableText("q." + locale.questionColumn()),
                 usableText("o." + locale.optionColumn()));

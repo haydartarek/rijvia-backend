@@ -31,16 +31,16 @@ public class LessonPage extends BaseEntity {
     @Column(nullable = false, columnDefinition = "TEXT")
     private String titleAr;
 
-    @Column(columnDefinition = "MEDIUMTEXT")
+    @Column(columnDefinition = "TEXT")
     private String contentNl;
 
-    @Column(columnDefinition = "MEDIUMTEXT")
+    @Column(columnDefinition = "TEXT")
     private String contentEn;
 
-    @Column(columnDefinition = "MEDIUMTEXT")
+    @Column(columnDefinition = "TEXT")
     private String contentFr;
 
-    @Column(columnDefinition = "MEDIUMTEXT")
+    @Column(columnDefinition = "TEXT")
     private String contentAr;
 
     // ─── Getters and Setters ─────────────────────────────

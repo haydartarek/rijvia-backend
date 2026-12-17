@@ -9,10 +9,12 @@ import java.io.IOException;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.TransactionException;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 @Component
@@ -46,7 +48,15 @@ public class MaintenanceModeFilter extends OncePerRequestFilter {
             HttpServletResponse response,
             FilterChain filterChain) throws ServletException, IOException {
 
-        if (!adminSystemSettingsService.isMaintenanceModeEnabled()) {
+        boolean maintenance;
+        try {
+            maintenance = adminSystemSettingsService.isMaintenanceModeEnabled();
+        } catch (DataAccessException | TransactionException e) {
+            log.error("❌ Cannot read the maintenance setting for {}: {}", request.getRequestURI(), e.getMessage());
+            JwtAuthenticationFilter.writeServiceBusy(response);
+            return;
+        }
+        if (!maintenance) {
             filterChain.doFilter(request, response);
             return;
         }

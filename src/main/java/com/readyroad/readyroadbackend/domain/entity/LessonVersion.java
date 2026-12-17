@@ -102,6 +102,21 @@ public class LessonVersion {
                 publishedByUserId);
     }
 
+    public static LessonVersion contentRelease(
+            Lesson lesson,
+            int versionNumber,
+            JsonNode document,
+            String changeNote) {
+
+        return new LessonVersion(
+                lesson,
+                versionNumber,
+                document,
+                LessonVersionSource.CONTENT_RELEASE,
+                changeNote,
+                null);
+    }
+
     public static LessonVersion baseline(
             Lesson lesson,
             int versionNumber,

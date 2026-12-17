@@ -10,18 +10,19 @@ if [[ -r /opt/readyroad/bin/readyroad-deploy-lib ]]; then
   readonly TEMPLATE_DIR="/opt/readyroad/bin/templates"
   readonly SMOKE_SCRIPT="/opt/readyroad/bin/readyroad-smoke"
   readonly ROLLBACK_SCRIPT="/opt/readyroad/bin/readyroad-rollback"
-  readonly BACKUP_SCRIPT="/usr/local/sbin/readyroad-backup-config"
 else
   # shellcheck source=deploy-lib.sh
   source "${SCRIPT_DIR}/deploy-lib.sh"
   readonly TEMPLATE_DIR="${SCRIPT_DIR}/.."
   readonly SMOKE_SCRIPT="${SCRIPT_DIR}/production-smoke.sh"
   readonly ROLLBACK_SCRIPT="${SCRIPT_DIR}/rollback-release.sh"
-  readonly BACKUP_SCRIPT="/usr/local/sbin/readyroad-backup-config"
 fi
+readonly BACKUP_SCRIPT="/usr/local/sbin/readyroad-backup-config"
+readonly DATABASE_CONTAINER="readyroad-postgres"
+readonly BACKUP_LIBRARY="${BACKUP_LIBRARY:-/usr/local/lib/readyroad-backup/backup-lib.sh}"
 
-readonly BACKEND_REPOSITORY="https://github.com/haydartarek/readyroad.git"
-readonly FRONTEND_REPOSITORY="https://github.com/haydartarek/readyroad_front_end.git"
+readonly BACKEND_REPOSITORY="https://github.com/haydartarek/rijvia-backend.git"
+readonly FRONTEND_REPOSITORY="https://github.com/haydartarek/rijvia-web.git"
 BACKEND_REF=""
 FRONTEND_REF=""
 RELEASE_ID=""
@@ -131,10 +132,41 @@ fi
 rr_require_commands docker git curl jq flock grep sha256sum readlink
 [[ -x "$SMOKE_SCRIPT" ]] || rr_die "smoke_script_missing"
 [[ -x "$ROLLBACK_SCRIPT" ]] || rr_die "rollback_script_missing"
+rr_require_commands age shred
+[[ -r "$BACKUP_LIBRARY" ]] || rr_die "backup_library_missing"
+docker exec "$DATABASE_CONTAINER" pg_isready -q ||
+  rr_die "database_container_unavailable"
 [[ -s "${TEMPLATE_DIR}/docker-compose.yml" ]] ||
   rr_die "compose_template_missing"
 [[ -s "${TEMPLATE_DIR}/Caddyfile.production" ]] ||
   rr_die "caddy_template_missing"
+
+# A new backend runs Flyway on start, and a rollback restores images only, not
+# data: no readable database dump means no activation. Dumped from the running
+# database container, so it cannot silently copy another database, and encrypted
+# like the other backups (the dump holds user data). A subshell, so the backup
+# library's umask and settings stay inside it.
+backup_database() (
+  trap - ERR
+  # shellcheck source=../backup/backup-lib.sh
+  source "$BACKUP_LIBRARY"
+  ensure_backup_layout
+  check_free_space 2097152
+  directory="${BACKUP_ROOT}/db/deployment"
+  mkdir -p "$directory"
+  timestamp="$(date -u +%Y%m%d-%H%M%S)"
+  stage="$(mktemp -d "${BACKUP_ROOT}/.staging/pre-activation.XXXXXX")"
+  plaintext="${stage}/readyroad-db-${timestamp}.dump"
+  encrypted="${directory}/readyroad-db-${timestamp}.dump.age"
+  trap '[[ ! -f "$plaintext" ]] || shred -u -- "$plaintext"; rmdir -- "$stage"' EXIT
+  docker exec "$DATABASE_CONTAINER" sh -c \
+    'exec pg_dump -Fc --no-owner --no-privileges -U "$POSTGRES_USER" -d "$POSTGRES_DB"' \
+    >"$plaintext"
+  docker exec -i "$DATABASE_CONTAINER" pg_restore --list <"$plaintext" >/dev/null
+  encrypt_artifact "$plaintext" "$encrypted" database "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  verify_encrypted_checksum "$encrypted"
+  prune_artifacts "$directory" "readyroad-db-" "$RELEASE_RETENTION"
+)
 
 cleanup_candidate_container() {
   if [[ -n "$candidate_frontend" ]]; then
@@ -381,6 +413,8 @@ rr_log INFO release_prepared \
 if [[ -x "$BACKUP_SCRIPT" ]]; then
   "$BACKUP_SCRIPT" --deployment
 fi
+backup_database
+rr_log INFO database_backup_completed "release=${RELEASE_ID}"
 
 activation_started=1
 rr_activate_application "$rollback_target" "$final_release"

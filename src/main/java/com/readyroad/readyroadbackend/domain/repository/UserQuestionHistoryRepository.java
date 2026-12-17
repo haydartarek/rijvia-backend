@@ -161,7 +161,7 @@ public interface UserQuestionHistoryRepository extends JpaRepository<UserQuestio
         *         "2026-02-25"])
         */
        /**
-        * Uses CAST(... AS DATE) for cross-database compatibility (MySQL + H2 tests).
+        * Uses CAST(... AS DATE) for a plain calendar-date comparison.
         */
        @Query(value = "SELECT DISTINCT CAST(answered_at AS DATE) AS practice_date " +
                      "FROM user_question_history " +

@@ -7,7 +7,7 @@
     "show_sign": true,
     "i18n": {
       "NL": {
-        "question": "Wat betekent A53 vanaf de inwerkingtreding op 1 juni 2027?",
+        "question": "Wat betekent A53 vanaf de inwerkingtreding op 1 januari 2028?",
         "choices": [
           {
             "text": "Verzinkbare paaltjes",
@@ -22,10 +22,10 @@
             "is_correct": false
           }
         ],
-        "explanation": "Volgens de Code van de openbare weg van 3 juni 2024 duidt A53 vanaf 1 juni 2027 verzinkbare paaltjes aan. Tot die datum maakt A53 geen deel uit van het verkeersreglement van 1975."
+        "explanation": "Volgens de Code van de openbare weg van 3 juni 2024 duidt A53 vanaf 1 januari 2028 verzinkbare paaltjes aan. Tot die datum maakt A53 geen deel uit van het verkeersreglement van 1975."
       },
       "EN": {
-        "question": "What will A53 mean from its entry into force on 1 June 2027?",
+        "question": "What will A53 mean from its entry into force on 1 January 2028?",
         "choices": [
           {
             "text": "Retractable bollards",
@@ -40,10 +40,10 @@
             "is_correct": false
           }
         ],
-        "explanation": "Under the Code of the Public Road of 3 June 2024, A53 will indicate retractable bollards from 1 June 2027. Until then, A53 is not part of the 1975 Road Code."
+        "explanation": "Under the Code of the Public Road of 3 June 2024, A53 will indicate retractable bollards from 1 January 2028. Until then, A53 is not part of the 1975 Road Code."
       },
       "FR": {
-        "question": "Que signifiera A53 à partir de son entrée en vigueur le 1er juin 2027 ?",
+        "question": "Que signifiera A53 à partir de son entrée en vigueur le 1er janvier 2028 ?",
         "choices": [
           {
             "text": "Bornes escamotables",
@@ -58,10 +58,10 @@
             "is_correct": false
           }
         ],
-        "explanation": "Selon le Code de la voie publique du 3 juin 2024, A53 indiquera des bornes escamotables à partir du 1er juin 2027. Jusqu'à cette date, A53 ne fait pas partie du Code de la route de 1975."
+        "explanation": "Selon le Code de la voie publique du 3 juin 2024, A53 indiquera des bornes escamotables à partir du 1er janvier 2028. Jusqu'à cette date, A53 ne fait pas partie du Code de la route de 1975."
       },
       "AR": {
-        "question": "ماذا ستعني A53 اعتبارًا من دخولها حيز التنفيذ في 1 يونيو 2027؟",
+        "question": "ماذا ستعني A53 اعتبارًا من دخولها حيز التنفيذ في 1 يناير 2028؟",
         "choices": [
           {
             "text": "أعمدة قابلة للسحب",
@@ -76,7 +76,7 @@
             "is_correct": false
           }
         ],
-        "explanation": "بموجب قانون الطريق العام الصادر في 3 يونيو 2024 ستشير A53 إلى أعمدة قابلة للسحب اعتبارًا من 1 يونيو 2027. وحتى ذلك التاريخ لا تكون A53 جزءًا من قواعد السير لعام 1975."
+        "explanation": "بموجب قانون الطريق العام الصادر في 3 يونيو 2024 ستشير A53 إلى أعمدة قابلة للسحب اعتبارًا من 1 يناير 2028. وحتى ذلك التاريخ لا تكون A53 جزءًا من قواعد السير لعام 1975."
       }
     }
   },
@@ -88,7 +88,7 @@
     "show_sign": false,
     "i18n": {
       "NL": {
-        "question": "Welk toekomstig gevaarsbord zal vanaf 1 juni 2027 specifiek verzinkbare paaltjes aanduiden?",
+        "question": "Welk toekomstig gevaarsbord zal vanaf 1 januari 2028 specifiek verzinkbare paaltjes aanduiden?",
         "choices": [
           {
             "text": "A53",
@@ -103,10 +103,10 @@
             "is_correct": false
           }
         ],
-        "explanation": "A53 is het toekomstige specifieke gevaarsbord voor verzinkbare paaltjes en treedt op 1 juni 2027 in werking."
+        "explanation": "A53 is het toekomstige specifieke gevaarsbord voor verzinkbare paaltjes; de inwerkingtreding is momenteel gepland op 1 januari 2028."
       },
       "EN": {
-        "question": "Which future danger sign will specifically indicate retractable bollards from 1 June 2027?",
+        "question": "Which future danger sign will specifically indicate retractable bollards from 1 January 2028?",
         "choices": [
           {
             "text": "A53",
@@ -121,10 +121,10 @@
             "is_correct": false
           }
         ],
-        "explanation": "A53 is the future dedicated danger sign for retractable bollards and takes effect on 1 June 2027."
+        "explanation": "A53 is the future dedicated danger sign for retractable bollards and is currently scheduled to take effect on 1 January 2028."
       },
       "FR": {
-        "question": "Quel futur signal de danger indiquera spécifiquement des bornes escamotables à partir du 1er juin 2027 ?",
+        "question": "Quel futur signal de danger indiquera spécifiquement des bornes escamotables à partir du 1er janvier 2028 ?",
         "choices": [
           {
             "text": "A53",
@@ -139,10 +139,10 @@
             "is_correct": false
           }
         ],
-        "explanation": "A53 est le futur signal de danger spécifique aux bornes escamotables et entre en vigueur le 1er juin 2027."
+        "explanation": "A53 est le futur signal de danger spécifique aux bornes escamotables ; son entrée en vigueur est actuellement prévue le 1er janvier 2028."
       },
       "AR": {
-        "question": "أي علامة خطر مستقبلية ستشير تحديدًا إلى الأعمدة القابلة للسحب اعتبارًا من 1 يونيو 2027؟",
+        "question": "أي علامة خطر مستقبلية ستشير تحديدًا إلى الأعمدة القابلة للسحب اعتبارًا من 1 يناير 2028؟",
         "choices": [
           {
             "text": "A53",
@@ -157,7 +157,7 @@
             "is_correct": false
           }
         ],
-        "explanation": "A53 هي علامة الخطر المستقبلية المخصصة للأعمدة القابلة للسحب، وتدخل حيز التنفيذ في 1 يونيو 2027."
+        "explanation": "A53 هي علامة الخطر المستقبلية المخصصة للأعمدة القابلة للسحب، ومن المقرر حاليًا أن تدخل حيز التنفيذ في 1 يناير 2028."
       }
     }
   },
@@ -169,7 +169,7 @@
     "show_sign": true,
     "i18n": {
       "NL": {
-        "question": "Voor welk gevaar zal A53 vanaf 1 juni 2027 waarschuwen?",
+        "question": "Voor welk gevaar zal A53 vanaf 1 januari 2028 waarschuwen?",
         "choices": [
           {
             "text": "Verzinkbare paaltjes die de doorgang kunnen afsluiten",
@@ -187,7 +187,7 @@
         "explanation": "A53 zal waarschuwen voor verzinkbare paaltjes in de rijbaan die de doorgang kunnen afsluiten."
       },
       "EN": {
-        "question": "What hazard will A53 warn of from 1 June 2027?",
+        "question": "What hazard will A53 warn of from 1 January 2028?",
         "choices": [
           {
             "text": "Retractable bollards that can close the passage",
@@ -205,7 +205,7 @@
         "explanation": "A53 will warn of retractable bollards in the carriageway that can close the passage."
       },
       "FR": {
-        "question": "Quel danger A53 signalera-t-il à partir du 1er juin 2027 ?",
+        "question": "Quel danger A53 signalera-t-il à partir du 1er janvier 2028 ?",
         "choices": [
           {
             "text": "Des bornes escamotables pouvant fermer le passage",
@@ -223,7 +223,7 @@
         "explanation": "A53 avertira de bornes escamotables dans la chaussée qui peuvent fermer le passage."
       },
       "AR": {
-        "question": "من أي خطر ستحذر A53 اعتبارًا من 1 يونيو 2027؟",
+        "question": "من أي خطر ستحذر A53 اعتبارًا من 1 يناير 2028؟",
         "choices": [
           {
             "text": "أعمدة قابلة للسحب قد تغلق الممر",
@@ -250,7 +250,7 @@
     "show_sign": true,
     "i18n": {
       "NL": {
-        "question": "Hoe nadert u een plaats die vanaf 1 juni 2027 met A53 is aangeduid?",
+        "question": "Hoe nadert u een plaats die vanaf 1 januari 2028 met A53 is aangeduid?",
         "choices": [
           {
             "text": "Met aangepaste snelheid en klaar om te stoppen als de doorgang sluit",
@@ -268,7 +268,7 @@
         "explanation": "Nader met aangepaste snelheid en wees voorbereid om te stoppen wanneer een verzinkbaar paaltje de doorgang afsluit."
       },
       "EN": {
-        "question": "How should you approach a place marked with A53 from 1 June 2027?",
+        "question": "How should you approach a place marked with A53 from 1 January 2028?",
         "choices": [
           {
             "text": "At an appropriate speed and ready to stop if the passage closes",
@@ -286,7 +286,7 @@
         "explanation": "Approach at an appropriate speed and be ready to stop when a retractable bollard closes the passage."
       },
       "FR": {
-        "question": "Comment approchez-vous un endroit signalé par A53 à partir du 1er juin 2027 ?",
+        "question": "Comment approchez-vous un endroit signalé par A53 à partir du 1er janvier 2028 ?",
         "choices": [
           {
             "text": "À une vitesse adaptée et prêt à vous arrêter si le passage se ferme",
@@ -304,7 +304,7 @@
         "explanation": "Approchez à une vitesse adaptée et soyez prêt à vous arrêter lorsqu'une borne escamotable ferme le passage."
       },
       "AR": {
-        "question": "كيف تقترب من موضع يحمل A53 اعتبارًا من 1 يونيو 2027؟",
+        "question": "كيف تقترب من موضع يحمل A53 اعتبارًا من 1 يناير 2028؟",
         "choices": [
           {
             "text": "بسرعة ملائمة مع الاستعداد للتوقف إذا أُغلق الممر",
@@ -331,7 +331,7 @@
     "show_sign": true,
     "i18n": {
       "NL": {
-        "question": "Behoort A53 vóór 1 juni 2027 al tot de gevaarsborden van het verkeersreglement van 1975?",
+        "question": "Behoort A53 vóór 1 januari 2028 al tot de gevaarsborden van het verkeersreglement van 1975?",
         "choices": [
           {
             "text": "Nee",
@@ -342,10 +342,10 @@
             "is_correct": false
           }
         ],
-        "explanation": "Nee. A53 staat in de nieuwe Code van de openbare weg, die op 1 juni 2027 in werking treedt."
+        "explanation": "Nee. A53 staat in de nieuwe Code van de openbare weg, waarvan de inwerkingtreding momenteel gepland is op 1 januari 2028."
       },
       "EN": {
-        "question": "Before 1 June 2027, is A53 already one of the danger signs in the 1975 Road Code?",
+        "question": "Before 1 January 2028, is A53 already one of the danger signs in the 1975 Road Code?",
         "choices": [
           {
             "text": "No",
@@ -356,10 +356,10 @@
             "is_correct": false
           }
         ],
-        "explanation": "No. A53 is included in the new Code of the Public Road, which takes effect on 1 June 2027."
+        "explanation": "No. A53 is included in the new Code of the Public Road, which is currently scheduled to take effect on 1 January 2028."
       },
       "FR": {
-        "question": "Avant le 1er juin 2027, A53 fait-il déjà partie des signaux de danger du Code de la route de 1975 ?",
+        "question": "Avant le 1er janvier 2028, A53 fait-il déjà partie des signaux de danger du Code de la route de 1975 ?",
         "choices": [
           {
             "text": "Non",
@@ -370,10 +370,10 @@
             "is_correct": false
           }
         ],
-        "explanation": "Non. A53 figure dans le nouveau Code de la voie publique, qui entre en vigueur le 1er juin 2027."
+        "explanation": "Non. A53 figure dans le nouveau Code de la voie publique, dont l'entrée en vigueur est actuellement prévue le 1er janvier 2028."
       },
       "AR": {
-        "question": "هل تكون A53 قبل 1 يونيو 2027 من علامات الخطر في قواعد السير لعام 1975؟",
+        "question": "هل تكون A53 قبل 1 يناير 2028 من علامات الخطر في قواعد السير لعام 1975؟",
         "choices": [
           {
             "text": "لا",
@@ -384,7 +384,7 @@
             "is_correct": false
           }
         ],
-        "explanation": "لا. ترد A53 في قانون الطريق العام الجديد الذي يدخل حيز التنفيذ في 1 يونيو 2027."
+        "explanation": "لا. ترد A53 في قانون الطريق العام الجديد، ومن المقرر حاليًا أن يدخل حيز التنفيذ في 1 يناير 2028."
       }
     }
   },
@@ -477,10 +477,10 @@
     "show_sign": true,
     "i18n": {
       "NL": {
-        "question": "Wat is de wettelijke status van A53 vóór 1 juni 2027?",
+        "question": "Wat is de wettelijke status van A53 vóór 1 januari 2028?",
         "choices": [
           {
-            "text": "Toekomstig bord; het treedt op 1 juni 2027 in werking",
+            "text": "Toekomstig bord; inwerkingtreding momenteel gepland op 1 januari 2028",
             "is_correct": true
           },
           {
@@ -492,13 +492,13 @@
             "is_correct": false
           }
         ],
-        "explanation": "Vóór 1 juni 2027 is A53 een toekomstig bord uit de Code van de openbare weg. De inwerkingtreding is vastgesteld op die datum."
+        "explanation": "Vóór 1 januari 2028 is A53 een toekomstig bord uit de Code van de openbare weg. De inwerkingtreding is momenteel op die datum gepland."
       },
       "EN": {
-        "question": "What is the legal status of A53 before 1 June 2027?",
+        "question": "What is the legal status of A53 before 1 January 2028?",
         "choices": [
           {
-            "text": "Future sign; it takes effect on 1 June 2027",
+            "text": "Future sign; currently scheduled to take effect on 1 January 2028",
             "is_correct": true
           },
           {
@@ -510,13 +510,13 @@
             "is_correct": false
           }
         ],
-        "explanation": "Before 1 June 2027, A53 is a future sign under the Code of the Public Road. Its entry into force is set for that date."
+        "explanation": "Before 1 January 2028, A53 is a future sign under the Code of the Public Road. Its entry into force is currently scheduled for that date."
       },
       "FR": {
-        "question": "Quel est le statut juridique de A53 avant le 1er juin 2027 ?",
+        "question": "Quel est le statut juridique de A53 avant le 1er janvier 2028 ?",
         "choices": [
           {
-            "text": "Futur signal; il entre en vigueur le 1er juin 2027",
+            "text": "Futur signal; entrée en vigueur actuellement prévue le 1er janvier 2028",
             "is_correct": true
           },
           {
@@ -528,13 +528,13 @@
             "is_correct": false
           }
         ],
-        "explanation": "Avant le 1er juin 2027, A53 est un futur signal du Code de la voie publique. Son entrée en vigueur est fixée à cette date."
+        "explanation": "Avant le 1er janvier 2028, A53 est un futur signal du Code de la voie publique. Son entrée en vigueur est actuellement prévue à cette date."
       },
       "AR": {
-        "question": "ما الوضع القانوني لـA53 قبل 1 يونيو 2027؟",
+        "question": "ما الوضع القانوني لـA53 قبل 1 يناير 2028؟",
         "choices": [
           {
-            "text": "علامة مستقبلية تدخل حيز التنفيذ في 1 يونيو 2027",
+            "text": "علامة مستقبلية من المقرر حاليًا أن تدخل حيز التنفيذ في 1 يناير 2028",
             "is_correct": true
           },
           {
@@ -546,7 +546,7 @@
             "is_correct": false
           }
         ],
-        "explanation": "قبل 1 يونيو 2027 تكون A53 علامة مستقبلية في قانون الطريق العام، وقد حُدد دخولها حيز التنفيذ في ذلك التاريخ."
+        "explanation": "قبل 1 يناير 2028 تكون A53 علامة مستقبلية في قانون الطريق العام، ومن المقرر حاليًا دخولها حيز التنفيذ في ذلك التاريخ."
       }
     }
   },
@@ -558,7 +558,7 @@
     "show_sign": true,
     "i18n": {
       "NL": {
-        "question": "Waarom is vanaf 1 juni 2027 extra voorzichtigheid nodig bij A53?",
+        "question": "Waarom is vanaf 1 januari 2028 extra voorzichtigheid nodig bij A53?",
         "choices": [
           {
             "text": "Omdat een verzinkbaar paaltje de doorgang kan afsluiten",
@@ -572,7 +572,7 @@
         "explanation": "Een verzinkbaar paaltje kan de doorgang afsluiten. Nader daarom met aangepaste snelheid en wees klaar om vóór het paaltje te stoppen."
       },
       "EN": {
-        "question": "Why will extra caution be needed at A53 from 1 June 2027?",
+        "question": "Why will extra caution be needed at A53 from 1 January 2028?",
         "choices": [
           {
             "text": "Because a retractable bollard can close the passage",
@@ -586,7 +586,7 @@
         "explanation": "A retractable bollard can close the passage. Approach at an appropriate speed and be ready to stop before it."
       },
       "FR": {
-        "question": "Pourquoi une prudence particulière sera-t-elle nécessaire à A53 à partir du 1er juin 2027 ?",
+        "question": "Pourquoi une prudence particulière sera-t-elle nécessaire à A53 à partir du 1er janvier 2028 ?",
         "choices": [
           {
             "text": "Parce qu'une borne escamotable peut fermer le passage",
@@ -600,7 +600,7 @@
         "explanation": "Une borne escamotable peut fermer le passage. Approchez à une vitesse adaptée et soyez prêt à vous arrêter avant la borne."
       },
       "AR": {
-        "question": "لماذا يلزم حذر إضافي عند A53 اعتبارًا من 1 يونيو 2027؟",
+        "question": "لماذا يلزم حذر إضافي عند A53 اعتبارًا من 1 يناير 2028؟",
         "choices": [
           {
             "text": "لأن عمودًا قابلًا للسحب قد يغلق الممر",

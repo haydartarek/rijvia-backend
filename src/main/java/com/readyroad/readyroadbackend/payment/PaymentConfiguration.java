@@ -19,7 +19,6 @@ public class PaymentConfiguration {
         String key = required(env, "STRIPE_SECRET_KEY");
         String webhook = required(env, "STRIPE_WEBHOOK_SECRET");
         Map<PaymentPlan, String> prices = new EnumMap<>(PaymentPlan.class);
-        prices.put(PaymentPlan.RIJVIA_3_DAYS, required(env, "STRIPE_PRICE_ID_3_DAYS"));
         prices.put(PaymentPlan.RIJVIA_1_WEEK, required(env, "STRIPE_PRICE_ID_1_WEEK"));
         prices.put(PaymentPlan.RIJVIA_2_WEEKS, required(env, "STRIPE_PRICE_ID_2_WEEKS"));
         prices.put(PaymentPlan.RIJVIA_4_WEEKS, required(env, "STRIPE_PRICE_ID_4_WEEKS"));
@@ -81,7 +80,7 @@ public class PaymentConfiguration {
         public String webhookSecret() { return webhookSecret; }
         public String priceId(PaymentPlan plan) { return prices.get(plan); }
         public boolean usesLocalizedPrices(PaymentPlan plan, java.time.Instant createdAt) {
-            return plan != PaymentPlan.RIJVIA_3_DAYS && localizedPricesFrom != null
+            return localizedPricesFrom != null
                     && !localizedPrices.isEmpty() && createdAt != null
                     && !createdAt.isBefore(localizedPricesFrom);
         }

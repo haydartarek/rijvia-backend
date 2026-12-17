@@ -13,7 +13,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 /** Real PostgreSQL eligibility/count tests in an isolated container; no application migrations. */
 @Testcontainers
 class TheoryCategoryExamEligibilityPostgreSqlTest {
-    @Container static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine");
+    @Container static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17.6-alpine");
     private JdbcTemplate jdbc;
     private TheoryQuestionCoverageStore store;
 

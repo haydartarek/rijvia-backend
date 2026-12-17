@@ -23,6 +23,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 
 import java.time.LocalDateTime;
+import com.readyroad.readyroadbackend.testsupport.PostgresTestDatabase;
+import org.springframework.test.context.ContextConfiguration;
 
 import static org.assertj.core.api.Assertions.*;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
@@ -48,6 +50,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @SpringBootTest
 @ActiveProfiles("test")
+@ContextConfiguration(initializers = PostgresTestDatabase.class)
 @TestPropertySource(properties = "spring.security.mode=dev")
 @Transactional
 @DisplayName("Phase 6: Performance Sanity (API-Based)")
@@ -125,9 +128,11 @@ public class Phase6PerformanceSanityBDDTest {
         testCategory = categoryRepository.save(testCategory);
 
         // Create traffic sign
+        String signCode = "TEST-" + java.util.UUID.randomUUID().toString().substring(0, 8);
         RoadSign testSign = new RoadSign();
-        testSign.setSignCode("PERF01");
-        testSign.setNormalizedSignCode("PERF01");
+        testSign.setSignCode(signCode);
+        testSign.setImagePath("/images/signs/test.png");
+        testSign.setNormalizedSignCode(signCode);
         testSign.setNameEn("Performance Test Sign");
         testSign.setNameAr("علامة اختبار الأداء");
         testSign.setNameNl("Prestatie testteken");

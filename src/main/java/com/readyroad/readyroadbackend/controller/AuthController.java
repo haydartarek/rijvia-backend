@@ -27,6 +27,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -55,6 +56,11 @@ public class AuthController {
     private final AuthenticationTokenService authenticationTokenService;
     private final BackendMessageService messages;
 
+    private static final int MAX_ACCOUNT_FAILURES = 20;
+    private static final java.time.Duration ACCOUNT_FAILURE_WINDOW = java.time.Duration.ofMinutes(15);
+    private final com.readyroad.readyroadbackend.config.AuthRateLimiter accountFailures =
+            new com.readyroad.readyroadbackend.config.AuthRateLimiter();
+
     /**
      * Register a new user
      *
@@ -82,10 +88,21 @@ public class AuthController {
      */
     @PostMapping("/login")
     public ResponseEntity<?> login(@Valid @RequestBody LoginRequest request) {
+        // Per-account guard on top of the per-address one: a botnet spreading guesses over many
+        // addresses still hits this. Generous on purpose, a real user is blocked for 15 minutes at most.
+        String accountKey = "acct-fail|" + request.getUsername().trim().toLowerCase(Locale.ROOT);
+        if (accountFailures.count(accountKey, ACCOUNT_FAILURE_WINDOW) >= MAX_ACCOUNT_FAILURES) {
+            long wait = accountFailures.retryAfterSeconds(accountKey, ACCOUNT_FAILURE_WINDOW);
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                    .header("Retry-After", Long.toString(wait))
+                    .body(Map.of("error", "Too Many Requests",
+                            "message", "Too many attempts. Please wait and try again."));
+        }
         try {
             AuthResponse response = authService.login(request);
             return ResponseEntity.ok(response);
         } catch (AuthenticationException e) {
+            accountFailures.hit(accountKey, ACCOUNT_FAILURE_WINDOW);
             log.warn("Login failed for identifier={}: {}", request.getUsername(), e.getMessage());
             return errorResponse(HttpStatus.UNAUTHORIZED, messages.get("auth.login.invalid_credentials"));
         }

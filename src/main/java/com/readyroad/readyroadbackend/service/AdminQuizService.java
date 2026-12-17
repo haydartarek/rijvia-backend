@@ -22,12 +22,12 @@ import com.readyroad.readyroadbackend.dto.response.PageResponse;
 import com.readyroad.readyroadbackend.marketing.audit.MarketingAuditService;
 import com.readyroad.readyroadbackend.storage.MediaUrlResolver;
 import com.readyroad.readyroadbackend.util.PlaceholderDetector;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.JpaSort;
 import org.springframework.stereotype.Service;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -109,6 +109,11 @@ public class AdminQuizService {
             "id", "questionEn", "questionAr", "difficultyLevel",
             "category.code", "isActive", "createdAt", "updatedAt");
 
+    private static final String DIFFICULTY_ORDER_EXPRESSION = "COALESCE(CASE qq.difficultyLevel"
+            + " WHEN com.readyroad.readyroadbackend.domain.entity.QuizQuestion$DifficultyLevel.EASY THEN 1"
+            + " WHEN com.readyroad.readyroadbackend.domain.entity.QuizQuestion$DifficultyLevel.MEDIUM THEN 2"
+            + " ELSE 3 END, 3)";
+
     private static final Set<CategoryContentScope> THEORETICAL_CATEGORY_SCOPES = Set.of(
             CategoryContentScope.THEORETICAL_EXAM,
             CategoryContentScope.BOTH);
@@ -147,8 +152,16 @@ public class AdminQuizService {
         Page<QuizQuestion> questionPage = questionRepository.findAdminQuestions(
                 catFilter, diffFilter, hasImageFilter, qFilter, pageable);
 
-        List<AdminQuizQuestionResponse> items = questionPage.getContent().stream()
-                .map(this::toResponse)
+        // The page query does not fetch the options collection (that would paginate in memory),
+        // so load the options for just this page's questions in one extra query.
+        List<Long> pageIds = questionPage.getContent().stream().map(QuizQuestion::getId).toList();
+        Map<Long, QuizQuestion> withOptions = pageIds.isEmpty()
+                ? Map.of()
+                : questionRepository.findAllWithOptionsByIdIn(pageIds).stream()
+                        .collect(Collectors.toMap(QuizQuestion::getId, question -> question, (a, b) -> a));
+
+        List<AdminQuizQuestionResponse> items = pageIds.stream()
+                .map(id -> toResponse(withOptions.get(id)))
                 .collect(Collectors.toList());
 
         return PageResponse.of(items, page, size, questionPage.getTotalElements());
@@ -751,7 +764,11 @@ public class AdminQuizService {
             return Sort.by(Sort.Direction.DESC, "createdAt")
                     .and(Sort.by(Sort.Direction.DESC, "id"));
         }
-        Sort sort = Sort.by(direction, field);
+        Sort sort = "difficultyLevel".equals(field)
+                // The column stores the enum name, so a plain sort is alphabetical (EASY, HARD, MEDIUM).
+                // Sort by the real difficulty order instead.
+                ? JpaSort.unsafe(direction, DIFFICULTY_ORDER_EXPRESSION)
+                : Sort.by(direction, field);
         return "id".equals(field) ? sort : sort.and(Sort.by(Sort.Direction.DESC, "id"));
     }
 

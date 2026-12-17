@@ -27,7 +27,7 @@ class PaymentControllerTest {
 
     @Test void unauthenticatedRequestsNeverAccessPurchases() {
         assertThatThrownBy(() -> controller.status(null, UUID.randomUUID())).isInstanceOf(ResponseStatusException.class);
-        assertThatThrownBy(() -> controller.checkout(null, new PaymentController.CheckoutRequest(PaymentPlan.RIJVIA_3_DAYS, "req"), "en"))
+        assertThatThrownBy(() -> controller.checkout(null, new PaymentController.CheckoutRequest(PaymentPlan.RIJVIA_1_WEEK, "req"), "en"))
                 .isInstanceOf(ResponseStatusException.class);
         assertThatThrownBy(() -> controller.accountAccess(null))
                 .isInstanceOf(ResponseStatusException.class);
@@ -48,7 +48,7 @@ class PaymentControllerTest {
     @Test void paidExpiryIsPresentedInBrusselsAndPendingExpiryIsNull() {
         User user = new User(); user.setId(42L);
         Purchase purchase = new Purchase(); purchase.setId(UUID.randomUUID()); purchase.setStatus(PurchaseStatus.PAID);
-        purchase.setPlan(PaymentPlan.RIJVIA_3_DAYS);
+        purchase.setPlan(PaymentPlan.RIJVIA_1_WEEK);
         UserEntitlement entitlement = new UserEntitlement(); entitlement.setExpiresAt(Instant.parse("2026-03-31T12:00:00Z"));
         when(purchases.findByIdAndUserId(purchase.getId(), 42L)).thenReturn(Optional.of(purchase));
         when(entitlements.findById(42L)).thenReturn(Optional.of(entitlement));

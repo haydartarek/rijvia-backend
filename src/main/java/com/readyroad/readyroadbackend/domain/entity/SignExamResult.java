@@ -1,6 +1,8 @@
 package com.readyroad.readyroadbackend.domain.entity;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import java.time.LocalDateTime;
 
 /**
@@ -46,7 +48,8 @@ public class SignExamResult {
     private Integer requiredToPass;
 
     /** 0.00 – 100.00 */
-    @Column(name = "score_pct", nullable = false)
+    @JdbcTypeCode(SqlTypes.NUMERIC)
+    @Column(name = "score_pct", nullable = false, precision = 5, scale = 2)
     private Double scorePct;
 
     @Column(name = "passed", nullable = false)

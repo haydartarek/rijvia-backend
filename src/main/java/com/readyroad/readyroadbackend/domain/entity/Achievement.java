@@ -56,6 +56,6 @@ public class Achievement {
     private Instant achievedAt = Instant.now();
 
     /** Optional JSON metadata (e.g. examId, score) */
-    @Column(name = "metadata", columnDefinition = "JSON")
+    @Column(name = "metadata", columnDefinition = "TEXT")
     private String metadata;
 }

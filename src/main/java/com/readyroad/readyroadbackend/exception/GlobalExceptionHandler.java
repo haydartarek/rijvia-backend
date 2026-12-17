@@ -8,10 +8,13 @@ import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataAccessResourceFailureException;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
+import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -351,6 +354,16 @@ public class GlobalExceptionHandler {
         Map<String, Object> error = errorBody(messages.get("error.resource_not_found"));
         error.put("path", ex.getResourcePath());
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
+    }
+
+    /** No database connection to be had: busy, not broken. The caller may try again shortly. */
+    @ExceptionHandler({ CannotCreateTransactionException.class, DataAccessResourceFailureException.class })
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> handleDatabaseUnavailable(Exception ex) {
+        log.error("Database unavailable: {}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .header(HttpHeaders.RETRY_AFTER, "5")
+                .body(errorBody(messages.get("error.unexpected")));
     }
 
     /**

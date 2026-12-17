@@ -28,7 +28,7 @@
         "question": "What does this traffic sign mean?",
         "choices": [
           {
-            "text": "From this sign up to and including the next intersection, it is prohibited to overtake on the left a combination of vehicles or a vehicle with more than two wheels",
+            "text": "From this sign up to and including the next intersection, it is prohibited to overtake on the left an animal-drawn vehicle or a vehicle with more than two wheels",
             "is_correct": true
           },
           {
@@ -40,7 +40,7 @@
             "is_correct": false
           }
         ],
-        "explanation": "This sign indicates that from the sign up to and including the next intersection, it is prohibited to overtake on the left a combination of vehicles or a vehicle with more than two wheels."
+        "explanation": "This sign indicates that from the sign up to and including the next intersection, it is prohibited to overtake on the left an animal-drawn vehicle or a vehicle with more than two wheels."
       },
       "FR": {
         "question": "Que signifie ce panneau ?",
@@ -64,7 +64,7 @@
         "question": "ما معنى هذه العلامة المرورية؟",
         "choices": [
           {
-            "text": "ابتداءً من هذه العلامة وحتى التقاطع التالي شاملًا، يُمنع تجاوز قافلة أو مركبة لها أكثر من عجلتين من الجهة اليسرى",
+            "text": "ابتداءً من هذه العلامة وحتى التقاطع التالي شاملًا، يُمنع تجاوز عربة تجرها دواب أو مركبة لها أكثر من عجلتين من الجهة اليسرى",
             "is_correct": true
           },
           {
@@ -76,7 +76,7 @@
             "is_correct": false
           }
         ],
-        "explanation": "تدل هذه العلامة على أنه ابتداءً من العلامة وحتى التقاطع التالي شاملًا، يُمنع تجاوز قافلة أو مركبة لها أكثر من عجلتين من الجهة اليسرى."
+        "explanation": "تدل هذه العلامة على أنه ابتداءً من العلامة وحتى التقاطع التالي شاملًا، يُمنع تجاوز عربة تجرها دواب أو مركبة لها أكثر من عجلتين من الجهة اليسرى."
       }
     }
   },
@@ -190,7 +190,7 @@
         "question": "What exactly does this sign prohibit?",
         "choices": [
           {
-            "text": "Overtaking on the left a combination of vehicles or a vehicle with more than two wheels",
+            "text": "Overtaking on the left an animal-drawn vehicle or a vehicle with more than two wheels",
             "is_correct": true
           },
           {
@@ -202,7 +202,7 @@
             "is_correct": false
           }
         ],
-        "explanation": "The sign specifically prohibits overtaking on the left a combination of vehicles or a vehicle with more than two wheels."
+        "explanation": "The sign specifically prohibits overtaking on the left an animal-drawn vehicle or a vehicle with more than two wheels."
       },
       "FR": {
         "question": "Qu’interdit précisément ce panneau ?",
@@ -226,7 +226,7 @@
         "question": "ما الذي تمنعه هذه العلامة تحديدًا؟",
         "choices": [
           {
-            "text": "تجاوز قافلة أو مركبة لها أكثر من عجلتين من الجهة اليسرى",
+            "text": "تجاوز عربة تجرها دواب أو مركبة لها أكثر من عجلتين من الجهة اليسرى",
             "is_correct": true
           },
           {
@@ -238,7 +238,7 @@
             "is_correct": false
           }
         ],
-        "explanation": "تمنع العلامة تحديدًا تجاوز قافلة أو مركبة لها أكثر من عجلتين من الجهة اليسرى."
+        "explanation": "تمنع العلامة تحديدًا تجاوز عربة تجرها دواب أو مركبة لها أكثر من عجلتين من الجهة اليسرى."
       }
     }
   },
@@ -349,14 +349,14 @@
         "explanation": "Ook een gespan mag u binnen de geldigheidszone niet links inhalen."
       },
       "EN": {
-        "question": "You are driving behind a combination of vehicles while this sign applies. What do you do?",
+        "question": "You are driving behind an animal-drawn vehicle while this sign applies. What do you do?",
         "choices": [
           {
             "text": "Do not overtake on the left and wait until you are beyond the validity zone",
             "is_correct": true
           },
           {
-            "text": "Still overtake on the left if the combination is slow",
+            "text": "Still overtake on the left if the animal-drawn vehicle is slow",
             "is_correct": false
           },
           {
@@ -364,7 +364,7 @@
             "is_correct": false
           }
         ],
-        "explanation": "You may not overtake on the left a combination of vehicles within the validity zone."
+        "explanation": "You may not overtake on the left an animal-drawn vehicle within the validity zone."
       },
       "FR": {
         "question": "Vous roulez derrière un attelage pendant que ce panneau s’applique. Que faites-vous ?",
@@ -385,14 +385,14 @@
         "explanation": "Vous ne pouvez pas non plus dépasser par la gauche un attelage dans la zone de validité."
       },
       "AR": {
-        "question": "أنت تسير خلف قافلة بينما هذه العلامة سارية. ماذا تفعل؟",
+        "question": "أنت تسير خلف عربة تجرها دواب بينما هذه العلامة سارية. ماذا تفعل؟",
         "choices": [
           {
             "text": "لا تتجاوز من اليسار وتنتظر حتى تصبح خارج منطقة السريان",
             "is_correct": true
           },
           {
-            "text": "تتجاوز من اليسار إذا كانت القافلة بطيئة",
+            "text": "تتجاوز من اليسار إذا كانت العربة بطيئة",
             "is_correct": false
           },
           {
@@ -400,7 +400,7 @@
             "is_correct": false
           }
         ],
-        "explanation": "لا يجوز لك أيضًا تجاوز قافلة من الجهة اليسرى داخل منطقة السريان."
+        "explanation": "لا يجوز لك أيضًا تجاوز عربة تجرها دواب من الجهة اليسرى داخل منطقة السريان."
       }
     }
   },

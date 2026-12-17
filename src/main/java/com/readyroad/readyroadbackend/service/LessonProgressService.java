@@ -1,5 +1,6 @@
 package com.readyroad.readyroadbackend.service;
 
+import com.readyroad.readyroadbackend.domain.entity.User;
 import com.readyroad.readyroadbackend.domain.entity.UserLessonProgress;
 import com.readyroad.readyroadbackend.domain.repository.LessonRepository;
 import com.readyroad.readyroadbackend.domain.repository.UserLessonProgressRepository;
@@ -49,6 +50,11 @@ public class LessonProgressService {
      */
     @Transactional
     public Map<String, Object> markPageRead(Long userId, Long lessonId, int totalPages, Integer pageNumber) {
+        // Serialize the first write for a user before checking for an existing
+        // progress row. A missing row cannot be locked and concurrent inserts
+        // otherwise violate uq_user_lesson.
+        User user = userRepository.findByIdForUpdate(userId)
+                .orElseThrow(() -> new IllegalStateException("User not found: " + userId));
         UserLessonProgress prog = progressRepository
                 .findByUserIdAndLessonId(userId, lessonId)
                 .orElse(new UserLessonProgress(userId, lessonId));
@@ -59,8 +65,7 @@ public class LessonProgressService {
                 : Math.min(Math.max(prog.getPagesRead() + 1, 1), normalizedTotalPages);
 
         prog.setLastSeenAt(Instant.now());
-        prog.setLanguageCode(userRepository.findById(userId)
-                .map(user -> user.getPreferredLanguage())
+        prog.setLanguageCode(java.util.Optional.ofNullable(user.getPreferredLanguage())
                 .filter(language -> java.util.Set.of("en", "nl", "fr", "ar").contains(language))
                 .orElse(null));
 

@@ -17,7 +17,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -51,11 +53,12 @@ class CanonicalRoadSignSyncServiceTest {
 
     @Test
     @SuppressWarnings({"rawtypes", "unchecked"})
-    void repairsCanonicalDriftAndDeletesExtraDatabaseRows() {
+    void repairsCanonicalDriftAndDeactivatesExtraDatabaseRows() {
         RoadSign a15 = canonicalRows.stream()
                 .filter(row -> row.getSignCode().equals("A15"))
                 .findFirst()
                 .orElseThrow();
+        Long originalA15Id = a15.getId();
         a15.setDescriptionEn("Database-only description");
         a15.setSummaryEn("Database-only summary");
         a15.setDriverGuidanceEn("Database-only guidance");
@@ -85,11 +88,17 @@ class CanonicalRoadSignSyncServiceTest {
         assertThat(a15.getSeriousViolation()).isEqualTo(seed.seriousViolation());
 
         ArgumentCaptor<Iterable> saved = ArgumentCaptor.forClass(Iterable.class);
-        ArgumentCaptor<Iterable> deleted = ArgumentCaptor.forClass(Iterable.class);
         verify(roadSignRepository).saveAll(saved.capture());
-        verify(roadSignRepository).deleteAll(deleted.capture());
-        assertThat((Iterable<RoadSign>) saved.getValue()).containsExactly(a15);
-        assertThat((Iterable<RoadSign>) deleted.getValue()).containsExactly(extra);
+        assertThat((Iterable<RoadSign>) saved.getValue()).containsExactlyInAnyOrder(a15, extra);
+        assertThat(a15.getId()).isEqualTo(originalA15Id);
+        assertThat(a15.getIsActive()).isTrue();
+        assertThat(extra.getId()).isEqualTo(999L);
+        assertThat(extra.getIsActive()).isFalse();
+
+        assertThat(syncService.syncCanonicalFields()).isZero();
+        verify(roadSignRepository, times(2)).findAll();
+        // Only one saveAll call and two reads are allowed; no deletion or repeat writes.
+        verifyNoMoreInteractions(roadSignRepository);
     }
 
     private static RoadSign rowFrom(CanonicalSignCatalogService.CanonicalSignSeed seed) {

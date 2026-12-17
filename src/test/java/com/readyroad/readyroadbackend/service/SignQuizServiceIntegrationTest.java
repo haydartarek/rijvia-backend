@@ -54,12 +54,15 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import com.readyroad.readyroadbackend.testsupport.PostgresTestDatabase;
+import org.springframework.test.context.ContextConfiguration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @SpringBootTest
 @ActiveProfiles("test")
+@ContextConfiguration(initializers = PostgresTestDatabase.class)
 @Transactional
 class SignQuizServiceIntegrationTest {
 
@@ -441,6 +444,43 @@ class SignQuizServiceIntegrationTest {
         }
 
         @Test
+        @DisplayName("A timed-out question in the mixed sign exam is saved as not answered and scores nothing")
+        void timedOutQuestionIsScoredAsUnanswered() {
+                seedRandomPracticePool();
+                User user = createUser("sign-random-timeout");
+                SignRandomPracticeSessionDto session = signQuizService.startRandomSignPracticeSession(user.getId());
+                Long timedOutId = session.questions().get(0).id();
+                List<SignRandomPracticeAnswerRequest> answers = session.questions().stream()
+                                .map(question -> new SignRandomPracticeAnswerRequest(
+                                                question.id(),
+                                                question.id().equals(timedOutId)
+                                                                ? null
+                                                                : signQuestionRepository.findById(question.id())
+                                                                                .orElseThrow()
+                                                                                .getDeliverableChoices().stream()
+                                                                                .filter(choice -> Boolean.TRUE.equals(choice.getIsCorrect()))
+                                                                                .findFirst()
+                                                                                .orElseThrow()
+                                                                                .getId()))
+                                .toList();
+
+                SignRandomPracticeResultDto result = signQuizService.submitRandomSignPracticeAnswers(
+                                session.sessionId(), answers, user.getId());
+
+                assertThat(result.unanswered()).isEqualTo(1);
+                assertThat(result.wrongAnswers()).isZero();
+                assertThat(result.correctAnswers()).isEqualTo(session.questions().size() - 1);
+                assertThat(result.questions())
+                                .filteredOn(question -> question.questionId().equals(timedOutId))
+                                .singleElement()
+                                .satisfies(question -> {
+                                        assertThat(question.wasTimeout()).isTrue();
+                                        assertThat(question.selectedChoiceId()).isNull();
+                                        assertThat(question.isCorrect()).isFalse();
+                                });
+        }
+
+        @Test
         @DisplayName("Incomplete mixed sign exam is abandoned without results or analytics and keeps the cooldown")
         void incompleteRandomSignPracticeIsAbandonedWithoutResult() {
                 seedRandomPracticePool();
@@ -450,12 +490,14 @@ class SignQuizServiceIntegrationTest {
                                 .startRandomSignPracticeSession(user.getId());
                 List<Long> firstQuestionIds = extractQuestionIds(firstSession.questions());
 
-                List<SignRandomPracticeAnswerRequest> unansweredPayload = firstSession.questions().stream()
+                // One assigned question left out of the payload: the submission is incomplete.
+                List<SignRandomPracticeAnswerRequest> partialPayload = firstSession.questions().stream()
+                                .skip(1)
                                 .map(question -> new SignRandomPracticeAnswerRequest(question.id(), null))
                                 .toList();
 
                 assertThatThrownBy(() -> signQuizService.submitRandomSignPracticeAnswers(
-                                firstSession.sessionId(), unansweredPayload, user.getId()))
+                                firstSession.sessionId(), partialPayload, user.getId()))
                                 .isInstanceOf(ResponseStatusException.class)
                                 .hasMessageContaining("400 BAD_REQUEST");
 

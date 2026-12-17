@@ -21,6 +21,8 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import com.readyroad.readyroadbackend.testsupport.PostgresTestDatabase;
+import org.springframework.test.context.ContextConfiguration;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -42,6 +44,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 @SpringBootTest
 @ActiveProfiles("test")
+@ContextConfiguration(initializers = PostgresTestDatabase.class)
 @Transactional
 @DisplayName("Story B1: Submit Practice Answer - Integration Tests")
 class PracticeAnswerSubmissionIntegrationTest {

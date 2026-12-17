@@ -1,6 +1,7 @@
 package com.readyroad.readyroadbackend.controller;
 
 import com.readyroad.readyroadbackend.dto.RoadSignDetailDto;
+import com.readyroad.readyroadbackend.dto.RoadSignQuestionListDto;
 import com.readyroad.readyroadbackend.dto.RoadSignSummaryDto;
 import com.readyroad.readyroadbackend.dto.SignImportResultDto;
 import com.readyroad.readyroadbackend.domain.entity.SignImportRun;
@@ -32,6 +33,7 @@ import java.util.Map;
  * <li>{@code GET   /api/admin/sign-quiz/import/last} — last import run
  * record</li>
  * <li>{@code GET   /api/admin/sign-quiz/signs} — list all active signs</li>
+ * <li>{@code GET   /api/admin/sign-quiz/signs/questions} — every sign with its question texts</li>
  * <li>{@code GET   /api/admin/sign-quiz/signs/{code}} — full sign detail with
  * questions</li>
  * </ul>
@@ -101,6 +103,20 @@ public class SignQuizImportController {
     public ResponseEntity<List<RoadSignSummaryDto>> listSigns() {
         List<RoadSignSummaryDto> signs = importService.getAllActiveSigns();
         return ResponseEntity.ok(signs);
+    }
+
+    // ── GET /api/admin/sign-quiz/signs/questions ────────────────────────────
+
+    /**
+     * Every active sign with its active questions (text and difficulty only),
+     * in a single response. The admin question list uses this instead of
+     * fetching each sign's detail separately.
+     */
+    @GetMapping("/signs/questions")
+    @Operation(summary = "List all sign questions", description = "Returns every active sign with its active questions "
+            + "(multilingual text and difficulty, no answer choices) in one response.")
+    public ResponseEntity<List<RoadSignQuestionListDto>> listSignQuestions() {
+        return ResponseEntity.ok(importService.getAllActiveSignQuestions());
     }
 
     // ── GET /api/admin/sign-quiz/signs/{code} ───────────────────────────────

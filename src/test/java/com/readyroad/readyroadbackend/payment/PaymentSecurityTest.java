@@ -59,7 +59,7 @@ class PaymentSecurityTest {
     }
     @Test void purchaseEndpointsRequireAuthenticationInExistingFilterChain() throws Exception {
         mvc.perform(post("/api/checkout").contentType("application/json")
-                .content("{\"plan\":\"RIJVIA_3_DAYS\",\"clientRequestId\":\"req\"}")).andExpect(status().isUnauthorized());
+                .content("{\"plan\":\"RIJVIA_1_WEEK\",\"clientRequestId\":\"req\"}")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/purchases/" + UUID.randomUUID() + "/status")).andExpect(status().isUnauthorized());
         mvc.perform(post("/api/purchases/" + UUID.randomUUID() + "/resume")).andExpect(status().isUnauthorized());
         verifyNoInteractions(checkout, purchases);
@@ -94,12 +94,12 @@ class PaymentSecurityTest {
     }
     @Test void authenticatedPrincipalOwnsCheckoutRegardlessOfBodyUserId() throws Exception {
         User buyer = new User(); buyer.setId(42L); buyer.setUsername("buyer");
-        when(checkout.checkout(42L, PaymentPlan.RIJVIA_3_DAYS, "request-1", "fr"))
+        when(checkout.checkout(42L, PaymentPlan.RIJVIA_1_WEEK, "request-1", "fr"))
                 .thenReturn(new CheckoutService.CheckoutResult(UUID.randomUUID(), "https://checkout.stripe.com/c/pay/offline"));
         mvc.perform(post("/api/checkout").with(user(buyer)).header("Accept-Language", "fr").contentType("application/json")
-                .content("{\"plan\":\"RIJVIA_3_DAYS\",\"clientRequestId\":\"request-1\",\"userId\":999}"))
+                .content("{\"plan\":\"RIJVIA_1_WEEK\",\"clientRequestId\":\"request-1\",\"userId\":999}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.checkoutUrl").exists());
-        verify(checkout).checkout(42L, PaymentPlan.RIJVIA_3_DAYS, "request-1", "fr");
+        verify(checkout).checkout(42L, PaymentPlan.RIJVIA_1_WEEK, "request-1", "fr");
     }
     @Test void authenticatedCheckoutPassesAccountEmailEvenWhenEmailVerificationIsFalse() throws Exception {
         User buyer = new User();
@@ -110,7 +110,7 @@ class PaymentSecurityTest {
 
         when(checkout.checkout(
                 42L,
-                PaymentPlan.RIJVIA_3_DAYS,
+                PaymentPlan.RIJVIA_1_WEEK,
                 "request-email",
                 "en",
                 "student@example.com"))
@@ -122,13 +122,13 @@ class PaymentSecurityTest {
                         .with(user(buyer))
                         .header("Accept-Language", "en")
                         .contentType("application/json")
-                        .content("{\"plan\":\"RIJVIA_3_DAYS\",\"clientRequestId\":\"request-email\"}"))
+                        .content("{\"plan\":\"RIJVIA_1_WEEK\",\"clientRequestId\":\"request-email\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.checkoutUrl").exists());
 
         verify(checkout).checkout(
                 42L,
-                PaymentPlan.RIJVIA_3_DAYS,
+                PaymentPlan.RIJVIA_1_WEEK,
                 "request-email",
                 "en",
                 "student@example.com");

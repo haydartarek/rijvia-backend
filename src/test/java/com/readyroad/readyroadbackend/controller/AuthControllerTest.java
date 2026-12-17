@@ -79,6 +79,33 @@ class AuthControllerTest {
     }
 
     @Test
+    void loginIsBlockedForOneAccountAfterTwentyFailuresEvenWithAnotherCase() {
+        LoginRequest attacker = new LoginRequest();
+        attacker.setUsername("Victim@Example.com");
+        attacker.setPassword("guess");
+        when(authService.login(attacker)).thenThrow(new BadCredentialsException("bad credentials"));
+        when(messages.get("auth.login.invalid_credentials")).thenReturn("Invalid credentials");
+
+        for (int i = 0; i < 20; i++) {
+            assertThat(authController.login(attacker).getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+        }
+
+        LoginRequest sameAccountOtherCase = new LoginRequest();
+        sameAccountOtherCase.setUsername(" victim@example.com ");
+        sameAccountOtherCase.setPassword("guess");
+        ResponseEntity<?> blocked = authController.login(sameAccountOtherCase);
+        assertThat(blocked.getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
+        assertThat(blocked.getHeaders().getFirst("Retry-After")).isNotNull();
+        org.mockito.Mockito.verify(authService, org.mockito.Mockito.never()).login(sameAccountOtherCase);
+
+        LoginRequest otherAccount = new LoginRequest();
+        otherAccount.setUsername("someone-else@example.com");
+        otherAccount.setPassword("guess");
+        when(authService.login(otherAccount)).thenThrow(new BadCredentialsException("bad credentials"));
+        assertThat(authController.login(otherAccount).getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+    }
+
+    @Test
     void loginReturnsUnauthorizedForAuthenticationFailures() {
         LoginRequest request = new LoginRequest();
         request.setUsername("learner@example.com");

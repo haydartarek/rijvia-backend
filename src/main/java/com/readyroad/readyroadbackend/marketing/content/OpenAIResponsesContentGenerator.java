@@ -15,8 +15,13 @@ import com.openai.models.responses.ResponseCreateParams;
 import com.openai.models.responses.StructuredResponseCreateParams;
 import com.readyroad.readyroadbackend.marketing.config.MarketingProperties;
 import com.readyroad.readyroadbackend.marketing.strategy.MarketingStrategyContext;
+import jakarta.annotation.PreDestroy;
 import java.io.IOException;
 import java.time.Duration;
+import java.util.IdentityHashMap;
+import java.util.Map;
+import java.util.Objects;
+import java.util.function.Supplier;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
@@ -35,7 +40,11 @@ public class OpenAIResponsesContentGenerator implements ContentGenerationClient 
 
     private final MarketingProperties properties;
     private final ObjectMapper objectMapper;
-    private volatile OpenAIClient client;
+    private final OpenAIClient borrowedClient;
+    private final Supplier<OpenAIClient> clientFactory;
+    private final Map<OpenAIClient, Integer> activeClients = new IdentityHashMap<>();
+    private boolean closed;
+    private OpenAIClient client;
 
     @Autowired
     public OpenAIResponsesContentGenerator(MarketingProperties properties, ObjectMapper objectMapper) {
@@ -50,9 +59,23 @@ public class OpenAIResponsesContentGenerator implements ContentGenerationClient 
             MarketingProperties properties,
             ObjectMapper objectMapper,
             OpenAIClient client) {
+        this(properties, objectMapper, client, () -> OpenAIOkHttpClient.builder()
+                .apiKey(properties.getContent().getApiKey())
+                .timeout(Duration.ofSeconds(90))
+                .maxRetries(0)
+                .build());
+    }
+
+    OpenAIResponsesContentGenerator(
+            MarketingProperties properties,
+            ObjectMapper objectMapper,
+            OpenAIClient client,
+            Supplier<OpenAIClient> clientFactory) {
         this.properties = properties;
         this.objectMapper = objectMapper;
+        this.borrowedClient = client;
         this.client = client;
+        this.clientFactory = Objects.requireNonNull(clientFactory);
     }
 
     @Override
@@ -100,6 +123,8 @@ public class OpenAIResponsesContentGenerator implements ContentGenerationClient 
                     "MALFORMED_STRUCTURED_OUTPUT", "OpenAI returned an invalid structured response");
         } catch (OpenAIException clientError) {
             throw new OpenAIContentGenerationException("OPENAI_CLIENT_FAILURE", "OpenAI client request failed");
+        } finally {
+            release(activeClient);
         }
     }
 
@@ -145,14 +170,6 @@ public class OpenAIResponsesContentGenerator implements ContentGenerationClient 
         }
     }
 
-    private void invalidate(OpenAIClient failedClient) {
-        synchronized (this) {
-            if (client == failedClient) {
-                client = null;
-            }
-        }
-    }
-
     private static String rootCauseType(Throwable error) {
         Throwable current = error;
         while (current.getCause() != null && current.getCause() != current) {
@@ -162,22 +179,68 @@ public class OpenAIResponsesContentGenerator implements ContentGenerationClient 
         return name.isBlank() ? "UnknownIoFailure" : name;
     }
 
-    private OpenAIClient client() {
-        OpenAIClient resolved = client;
-        if (resolved == null) {
-            synchronized (this) {
-                resolved = client;
-                if (resolved == null) {
-                    resolved = OpenAIOkHttpClient.builder()
-                            .apiKey(properties.getContent().getApiKey())
-                            .timeout(Duration.ofSeconds(90))
-                            .maxRetries(0)
-                            .build();
-                    client = resolved;
-                }
+    private synchronized OpenAIClient client() {
+        if (closed) {
+            throw new OpenAIContentGenerationException(
+                    "OPENAI_CLIENT_FAILURE", "OpenAI client is shutting down");
+        }
+        if (client == null) {
+            client = Objects.requireNonNull(clientFactory.get(), "OpenAI client factory returned null");
+        }
+        activeClients.merge(client, 1, Integer::sum);
+        return client;
+    }
+
+    private synchronized void invalidate(OpenAIClient failedClient) {
+        if (client == failedClient) {
+            client = null;
+        }
+    }
+
+    private void release(OpenAIClient activeClient) {
+        boolean retired = false;
+        synchronized (this) {
+            int remaining = activeClients.get(activeClient) - 1;
+            if (remaining == 0) {
+                activeClients.remove(activeClient);
+                retired = client != activeClient;
+            } else {
+                activeClients.put(activeClient, remaining);
             }
         }
-        return resolved;
+        if (retired) {
+            closeOwnedClient(activeClient);
+        }
+    }
+
+    @PreDestroy
+    void closeClient() {
+        OpenAIClient idle = null;
+        synchronized (this) {
+            if (closed) {
+                return;
+            }
+            closed = true;
+            if (client != null && !activeClients.containsKey(client)) {
+                idle = client;
+            }
+            // Active clients will be closed by their final release.
+            client = null;
+        }
+        closeOwnedClient(idle);
+    }
+
+    private void closeOwnedClient(OpenAIClient candidate) {
+        if (candidate == null || candidate == borrowedClient) {
+            return;
+        }
+        try {
+            candidate.close();
+        } catch (RuntimeException error) {
+            // Cleanup must not hide the original request failure.
+            System.getLogger(getClass().getName()).log(System.Logger.Level.WARNING,
+                    "OpenAI client cleanup failed: " + error.getClass().getSimpleName());
+        }
     }
 
     private void ensureConfigured() {

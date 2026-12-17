@@ -45,6 +45,12 @@ public class DefaultAdminInitializer {
         return args -> {
             String adminUsername = "admin";
 
+            // Bootstrap is create-only. Existing credentials and account state are authoritative.
+            if (userRepository.existsByUsername(adminUsername)) {
+                log.info("Default admin already exists; preserving credentials and account state");
+                return;
+            }
+
             String defaultPassword = defaultAdminPassword != null ? defaultAdminPassword.trim() : "";
             if (defaultPassword.isEmpty()) {
                 log.error("❌ CRITICAL: readyroad.admin.default-password / ADMIN_DEFAULT_PASSWORD is not set!");
@@ -53,20 +59,6 @@ public class DefaultAdminInitializer {
             }
 
             String encodedPassword = passwordEncoder.encode(defaultPassword);
-
-            if (userRepository.existsByUsername(adminUsername)) {
-                // Admin exists (seeded by migration) — always sync password and role from env
-                userRepository.findByUsername(adminUsername).ifPresent(existingAdmin -> {
-                    existingAdmin.setPasswordHash(encodedPassword);
-                    existingAdmin.setRole(Role.ADMIN);
-                    existingAdmin.setIsActive(true);
-                    existingAdmin.setIsLocked(false);
-                    existingAdmin.setEmailVerified(true);
-                    userRepository.save(existingAdmin);
-                    log.info("✅ Admin password and role synced from configured admin password");
-                });
-                return;
-            }
 
             // Create admin user if it doesn't exist at all
             User admin = new User();

@@ -9,6 +9,8 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.junit.jupiter.EnabledIf;
 
 import javax.sql.DataSource;
+import com.readyroad.readyroadbackend.testsupport.PostgresTestDatabase;
+import org.springframework.test.context.ContextConfiguration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -18,14 +20,12 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Validates that Flyway migrations apply cleanly
  * and database schema is correctly initialized.
  *
- * NOTE: This test is SKIPPED when Flyway is disabled (test profile uses H2 + Hibernate DDL).
- *       To run this test, use a profile with Flyway enabled (e.g., integration profile with MySQL).
- *
  * @author ReadyRoad Team
  * @since 2026-01-17
  */
 @SpringBootTest
 @ActiveProfiles("test")
+@ContextConfiguration(initializers = PostgresTestDatabase.class)
 @EnabledIf(
     expression = "#{environment.getProperty('spring.flyway.enabled', 'false') == 'true'}",
     loadContext = true

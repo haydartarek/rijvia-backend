@@ -469,7 +469,7 @@ The release model includes:
 ## Clone
 
 ```bash
-git clone https://github.com/haydartarek/readyroad.git
+git clone https://github.com/haydartarek/rijvia-backend.git
 cd readyroad
 ```
 
@@ -617,7 +617,7 @@ Security requirements include:
 
 The client applications are maintained separately:
 
-- **RijVia Web & Mobile:** https://github.com/haydartarek/readyroad_front_end
+- **RijVia Web & Mobile:** https://github.com/haydartarek/rijvia-web
 
 Additional links:
 

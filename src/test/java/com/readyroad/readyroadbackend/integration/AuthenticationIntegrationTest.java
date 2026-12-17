@@ -15,6 +15,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
+import com.readyroad.readyroadbackend.testsupport.PostgresTestDatabase;
+import org.springframework.test.context.ContextConfiguration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
@@ -39,10 +41,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * <p>
  * **Security Configuration:**
  * <ul>
- * <li>**Profiles:** "test" (H2 database) + "secure" (JWT protection) ✅</li>
+ * <li>**Profiles:** "test" (PostgreSQL) + "secure" (JWT protection) ✅</li>
  * <li>**MockMvc:** Configured with `.apply(springSecurity())` ✅</li>
  * <li>**SecurityFilterChain:** JwtAuthenticationFilter active ✅</li>
- * <li>**Database:** H2 in-memory with user isolation (deleteAll per test)</li>
+ * <li>**Database:** PostgreSQL with user isolation (deleteAll per test)</li>
  * </ul>
  * <p>
  * **Difference from ReadyRoadIntegrationTest:**
@@ -62,7 +64,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * @since 2026-01-18
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@ActiveProfiles("test")  // Use test profile - H2 database with Hibernate DDL
+@ActiveProfiles("test")  // Use test profile - PostgreSQL with Flyway
+@ContextConfiguration(initializers = PostgresTestDatabase.class)
 @TestPropertySource(properties = "spring.security.mode=secure")  // Enable JWT for this test
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class AuthenticationIntegrationTest {

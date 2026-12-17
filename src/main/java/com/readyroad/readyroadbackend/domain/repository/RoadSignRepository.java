@@ -45,6 +45,10 @@ public interface RoadSignRepository extends JpaRepository<RoadSign, Long> {
 
         List<RoadSign> findAllByIsActiveTrueOrderBySignCodeAsc();
 
+        /** Active signs with their questions in one query, for the admin question list. */
+        @Query("select distinct s from RoadSign s left join fetch s.questions where s.isActive = true order by s.signCode asc")
+        List<RoadSign> findAllActiveWithQuestions();
+
         List<RoadSign> findAllByCategoryAndIsActiveTrue(SignCategory category);
 
         long countByCategoryAndIsActiveTrue(SignCategory category);

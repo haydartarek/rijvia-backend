@@ -14,6 +14,8 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import com.readyroad.readyroadbackend.testsupport.PostgresTestDatabase;
+import org.springframework.test.context.ContextConfiguration;
 
 import static org.assertj.core.api.Assertions.*;
 
@@ -24,6 +26,7 @@ import static org.assertj.core.api.Assertions.*;
  */
 @SpringBootTest
 @ActiveProfiles("test")
+@ContextConfiguration(initializers = PostgresTestDatabase.class)
 @Transactional
 class BelgianComplianceIntegrationTest {
 
@@ -158,6 +161,7 @@ class BelgianComplianceIntegrationTest {
             option.setOptionTextNl("Optie " + i);
             option.setOptionTextFr("Option " + i);
             option.setIsCorrect(i == 1); // First option is correct
+            option.setDisplayOrder(i);
             option.setQuestion(question);
             question.getOptions().add(option);
         }

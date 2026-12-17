@@ -130,10 +130,10 @@
       "type": "FILE_CONTAINS_ALL",
       "path": "src/main/resources/data/signs_import/A53/sign.json",
       "fragments": [
-        "1 June 2027",
-        "1 juni 2027",
-        "1er juin 2027",
-        "1 يونيو 2027"
+        "1 January 2028",
+        "1 januari 2028",
+        "1er janvier 2028",
+        "1 يناير 2028"
       ]
     }
   ],

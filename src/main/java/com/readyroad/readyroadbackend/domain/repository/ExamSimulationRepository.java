@@ -5,10 +5,12 @@ import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -21,6 +23,17 @@ public interface ExamSimulationRepository extends JpaRepository<ExamSimulation, 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT e FROM ExamSimulation e WHERE e.id = :examId")
     Optional<ExamSimulation> findByIdForUpdate(@Param("examId") Long examId);
+
+    /**
+     * Closes attempts whose time ran out. Attempts waiting at the paywall keep a frozen
+     * expiry, so they stay untouched (same rule as ExamService.isPreviewPausedAtPaywall).
+     */
+    @Modifying
+    @Query("UPDATE ExamSimulation e SET e.status = :expired WHERE e.status = :active AND e.expiresAt < :now "
+            + "AND (e.paywallReachedAt IS NULL OR e.fullAccessResumedAt IS NOT NULL)")
+    int expireStale(@Param("now") Instant now,
+            @Param("active") ExamSimulation.ExamStatus active,
+            @Param("expired") ExamSimulation.ExamStatus expired);
 
     /**
      * Find active exam for user

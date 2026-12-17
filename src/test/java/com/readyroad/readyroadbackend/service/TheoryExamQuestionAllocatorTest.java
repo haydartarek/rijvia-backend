@@ -10,6 +10,7 @@ import com.readyroad.readyroadbackend.domain.entity.QuizQuestion;
 import com.readyroad.readyroadbackend.domain.enums.CategoryContentScope;
 import com.readyroad.readyroadbackend.domain.repository.QuizQuestionRepository;
 import com.readyroad.readyroadbackend.exception.ExamQuestionPoolUnavailableException;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -225,6 +226,28 @@ class TheoryExamQuestionAllocatorTest {
                     assertThat(unavailable.getRequiredQuestions()).isEqualTo(50);
                     assertThat(unavailable.getEligibleCapacity()).isEqualTo(48);
                 });
+    }
+
+    @Test
+    void recentlyAnsweredQuestionsAreLeftOutAndTheLoadedQuestionsAreReused() {
+        List<QuizQuestion> bank = new ArrayList<>();
+        bank.addAll(categoryPool(category(1, "TH01", 14), 20, 20, 20));
+        bank.addAll(categoryPool(category(2, "TH02", 16), 20, 20, 20));
+        Set<Long> recentlyAnswered = Set.of(bank.get(0).getId(), bank.get(1).getId(), bank.get(2).getId());
+        List<Long> availableIds = bank.stream()
+                .map(QuizQuestion::getId)
+                .filter(id -> !recentlyAnswered.contains(id))
+                .toList();
+        LocalDateTime cutoff = LocalDateTime.now().minusHours(8);
+        when(questionRepository.findTheoryQuestionBankCandidates("en")).thenReturn(bank);
+        when(questionRepository.findCooldownEligibleTheoryQuestionIds(7L, "en", cutoff)).thenReturn(availableIds);
+
+        TheoryExamQuestionAllocator.Allocation allocation = allocator.allocate(7L, "en", cutoff);
+
+        assertThat(allocation.questions()).hasSize(50)
+                .allSatisfy(question -> assertThat(bank).contains(question));
+        assertThat(allocation.questions()).extracting(QuizQuestion::getId)
+                .doesNotContainAnyElementsOf(recentlyAnswered);
     }
 
     @Test

@@ -33,7 +33,7 @@ public class QuizUserAnswer {
     private QuizAttempt attempt;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "question_type", nullable = false, columnDefinition = "ENUM('PRACTICE','EXAM')")
+    @Column(name = "question_type", nullable = false, length = 10)
     private QuestionType questionType;
 
     @Column(name = "question_ref_id", nullable = false)

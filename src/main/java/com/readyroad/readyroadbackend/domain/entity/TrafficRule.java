@@ -1,6 +1,7 @@
 package com.readyroad.readyroadbackend.domain.entity;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.Formula;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -45,7 +46,8 @@ public class TrafficRule extends BaseEntity {
     @Column(columnDefinition = "TEXT")
     private String contentFr;
 
-    @Column(length = 50)
+    /** Read-only category code; the table stores category_id, not a category column. */
+    @Formula("(select c.code from categories c where c.id = category_id)")
     private String category;
 
     @Enumerated(EnumType.STRING)

@@ -62,13 +62,16 @@ public class StudyReminderScheduler {
                         ? profile.lastActiveAt()
                         : user.getCreatedAt();
                 if (shouldSendReminder(user.getId(), lastActivity, inactivityThreshold, cooldownCutoff)) {
+                    // The real time since the last activity, not the configured threshold.
+                    int inactiveDays = (int) Math.max(1, Math.max(hoursInactive / 24,
+                            ChronoUnit.DAYS.between(lastActivity, LocalDateTime.now(java.time.ZoneOffset.UTC))));
                     notificationService.createStudyReminderNotification(
                             user.getId(),
-                            "📚 Time to Study!",
+                            "Time to Study",
                             String.format(
-                                    "You haven't practiced in %d days. A short session today keeps your knowledge fresh. Let's go!",
-                                    Math.max(1, hoursInactive / 24)),
-                            Math.max(1, hoursInactive / 24));
+                                    "It has been %d %s since you last practiced. A short session today keeps your knowledge fresh. Let's go.",
+                                    inactiveDays, inactiveDays == 1 ? "day" : "days"),
+                            inactiveDays);
                     sent++;
                     log.debug("Study reminder sent to userId={}", user.getId());
                 } else {

@@ -1,5 +1,8 @@
 package com.readyroad.readyroadbackend.domain.entity;
 
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
 import com.readyroad.readyroadbackend.domain.enums.LessonMediaStatus;
 import com.readyroad.readyroadbackend.domain.enums.LessonMediaStorageProvider;
 import jakarta.persistence.Column;
@@ -51,6 +54,7 @@ public class LessonMediaAsset {
     @Column(updatable = false)
     private Integer height;
 
+    @JdbcTypeCode(SqlTypes.CHAR)
     @Column(length = 64, updatable = false)
     private String sha256;
 

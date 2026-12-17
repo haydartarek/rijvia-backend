@@ -58,11 +58,8 @@ public class SignQuizDataInitializer {
                         signCount, questionCount, examCount);
             }
 
-            if (signCount > 0 && questionCount == 0) {
-                log.info("Clearing {} stale road_signs rows before re-import", signCount);
-                jdbcTemplate.update("DELETE FROM road_signs");
-            }
-
+            // The importer reuses existing IDs even when the question bank is empty.
+            // Never delete road signs: foreign keys link them to historical results.
             var run = signQuizImportService.runImport("SYSTEM_INIT");
 
             log.info("Import finished — status={}, signs={}, questions={}, errors={}",

@@ -38,29 +38,29 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
+import com.readyroad.readyroadbackend.testsupport.PostgresTestDatabase;
+import org.springframework.test.annotation.DirtiesContext;
 
 @SpringBootTest
 @ActiveProfiles("postgresql")
-@Testcontainers
+@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 class EditorialArticleImagePostgreSqlIntegrationTest {
 
     private static final Path IMAGE_DIRECTORY = Path.of(
             "target", "editorial-image-test-" + UUID.randomUUID()).toAbsolutePath();
 
-    @Container
-    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine");
-
     @DynamicPropertySource
     static void properties(DynamicPropertyRegistry registry) {
-        registry.add("spring.datasource.url", () -> POSTGRES.getJdbcUrl() + "&currentSchema=readyroad");
-        registry.add("spring.datasource.username", POSTGRES::getUsername);
-        registry.add("spring.datasource.password", POSTGRES::getPassword);
-        registry.add("spring.flyway.url", () -> POSTGRES.getJdbcUrl() + "&currentSchema=readyroad");
-        registry.add("spring.flyway.user", POSTGRES::getUsername);
-        registry.add("spring.flyway.password", POSTGRES::getPassword);
+        // The shared container outlives this context; each context gets its own database.
+        var postgres = PostgresTestDatabase.container();
+        String databaseUrl = PostgresTestDatabase.createDatabase()
+                + "?currentSchema=readyroad";
+        registry.add("spring.datasource.url", () -> databaseUrl);
+        registry.add("spring.datasource.username", postgres::getUsername);
+        registry.add("spring.datasource.password", postgres::getPassword);
+        registry.add("spring.flyway.url", () -> databaseUrl);
+        registry.add("spring.flyway.user", postgres::getUsername);
+        registry.add("spring.flyway.password", postgres::getPassword);
         registry.add("spring.flyway.default-schema", () -> "readyroad");
         registry.add("spring.flyway.schemas", () -> "readyroad");
         registry.add("spring.jpa.properties.hibernate.default_schema", () -> "readyroad");

@@ -2,6 +2,11 @@ package com.readyroad.readyroadbackend.integration;
 
 import com.readyroad.readyroadbackend.ReadyroadApplication;
 import com.readyroad.readyroadbackend.domain.entity.SignImportRun;
+import com.readyroad.readyroadbackend.domain.entity.RoadSign;
+import com.readyroad.readyroadbackend.service.CanonicalRoadSignSyncService;
+import com.readyroad.readyroadbackend.service.CanonicalSignCatalogService;
+import com.readyroad.readyroadbackend.service.SignQuizDataInitializer;
+import org.springframework.jdbc.core.JdbcTemplate;
 import com.readyroad.readyroadbackend.domain.repository.RoadSignRepository;
 import com.readyroad.readyroadbackend.domain.repository.SignImportRunRepository;
 import com.readyroad.readyroadbackend.domain.repository.SignQuestionRepository;
@@ -13,7 +18,7 @@ import org.springframework.context.ConfigurableApplicationContext;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
+import com.readyroad.readyroadbackend.testsupport.PostgresTestDatabase;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -30,6 +35,76 @@ class SignQuizStartupImportIntegrationTest {
     @DisplayName("Clean startup imports sign quiz data even when the configured path is invalid")
     void startupImportFallsBackWhenConfiguredPathIsInvalid() {
         assertStartupImportSucceeds("missing/signs_import");
+    }
+
+    @Test
+    @DisplayName("Canonical reconciliation and an empty sign question bank preserve road-sign identities")
+    void reconcileWithoutDeletingExistingRoadSigns() {
+        try (ConfigurableApplicationContext context = startApplication(null)) {
+            JdbcTemplate jdbc = context.getBean(JdbcTemplate.class);
+            RoadSignRepository signs = context.getBean(RoadSignRepository.class);
+            CanonicalSignCatalogService catalog = context.getBean(CanonicalSignCatalogService.class);
+            CanonicalRoadSignSyncService sync = context.getBean(CanonicalRoadSignSyncService.class);
+            SignQuizDataInitializer initializer = context.getBean(SignQuizDataInitializer.class);
+
+            // Guard every destructive fixture operation: never use the application DB.
+            assertThat(jdbc.queryForObject("SELECT current_database()", String.class))
+                    .matches("rijvia_test_[0-9a-f]{32}");
+            List<Long> canonicalIds = jdbc.queryForList(
+                    "SELECT id FROM road_signs WHERE is_active ORDER BY id", Long.class);
+            assertThat(canonicalIds).hasSize(catalog.getCanonicalSeeds().size());
+
+            RoadSign legacy = new RoadSign();
+            catalog.applyCanonicalFields(legacy, catalog.getCanonicalSeeds().iterator().next());
+            legacy.setSignCode("ZZ99");
+            legacy.setNormalizedSignCode("zz99");
+            legacy.setImagePath("test/legacy-zz99.png");
+            legacy.setIsActive(true);
+            Long legacyId = signs.saveAndFlush(legacy).getId();
+
+            sync.syncCanonicalFields();
+            assertThat(signs.findById(legacyId)).isPresent();
+            assertThat(signs.findById(legacyId).orElseThrow().getIsActive()).isFalse();
+            assertThat(jdbc.queryForList(
+                    "SELECT id FROM road_signs WHERE is_active ORDER BY id", Long.class))
+                    .containsExactlyElementsOf(canonicalIds);
+            assertThat(sync.syncCanonicalFields()).isZero();
+
+            // Reproduce the previously destructive startup branch in this disposable database.
+            jdbc.execute("TRUNCATE TABLE sign_questions CASCADE");
+            assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM sign_questions", Long.class)).isZero();
+            initializer.onApplicationReady();
+            assertThat(jdbc.queryForList(
+                    "SELECT id FROM road_signs WHERE is_active ORDER BY id", Long.class))
+                    .containsExactlyElementsOf(canonicalIds);
+            assertThat(signs.findById(legacyId)).isPresent();
+            assertThat(signs.findById(legacyId).orElseThrow().getIsActive()).isFalse();
+            assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM sign_questions", Long.class))
+                    .isEqualTo(8L * canonicalIds.size());
+            assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM sign_exams", Long.class))
+                    .isEqualTo((long) canonicalIds.size());
+            SignImportRun lastRun = context.getBean(SignImportRunRepository.class)
+                    .findTopByOrderByCreatedAtDesc().orElseThrow();
+            assertThat(lastRun.getStatus()).isEqualTo("SUCCESS");
+            assertThat(lastRun.getErrorsCount()).isZero();
+
+            List<Long> questionIds = jdbc.queryForList(
+                    "SELECT id FROM sign_questions ORDER BY id", Long.class);
+            List<Long> examIds = jdbc.queryForList("SELECT id FROM sign_exams ORDER BY id", Long.class);
+            initializer.onApplicationReady();
+            assertThat(jdbc.queryForList("SELECT id FROM sign_questions ORDER BY id", Long.class))
+                    .containsExactlyElementsOf(questionIds);
+            assertThat(jdbc.queryForList("SELECT id FROM sign_exams ORDER BY id", Long.class))
+                    .containsExactlyElementsOf(examIds);
+            assertThat(jdbc.queryForList(
+                    "SELECT id FROM road_signs WHERE is_active ORDER BY id", Long.class))
+                    .containsExactlyElementsOf(canonicalIds);
+            assertThat(signs.findById(legacyId)).isPresent();
+            SignImportRun repeatedRun = context.getBean(SignImportRunRepository.class)
+                    .findTopByOrderByCreatedAtDesc().orElseThrow();
+            assertThat(repeatedRun.getStatus()).isEqualTo("SUCCESS");
+            assertThat(repeatedRun.getErrorsCount()).isZero();
+        }
     }
 
     private void assertStartupImportSucceeds(String configuredImportPath) {
@@ -53,20 +128,8 @@ class SignQuizStartupImportIntegrationTest {
     }
 
     private ConfigurableApplicationContext startApplication(String configuredImportPath) {
-        String databaseName = "sign_quiz_startup_" + UUID.randomUUID().toString().replace("-", "");
-
         List<String> arguments = new ArrayList<>(List.of(
                 "--spring.security.mode=dev",
-                "--spring.datasource.url=jdbc:h2:mem:" + databaseName
-                        + ";DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE;MODE=MYSQL",
-                "--spring.datasource.username=sa",
-                "--spring.datasource.password=",
-                "--spring.datasource.driver-class-name=org.h2.Driver",
-                "--spring.jpa.hibernate.ddl-auto=create-drop",
-                "--spring.jpa.show-sql=false",
-                "--spring.jpa.properties.hibernate.format_sql=false",
-                "--spring.jpa.defer-datasource-initialization=true",
-                "--spring.flyway.enabled=false",
                 "--jwt.secret-key=cmVhZHlyb2FkLXRlc3Qtb25seS1qd3Qtc2VjcmV0LW5vdC1mb3ItcHJvZHVjdGlvbi0yMDI2",
                 "--jwt.expiration=3600000",
                 "--jwt.refresh-token.expiration=604800000",
@@ -83,6 +146,7 @@ class SignQuizStartupImportIntegrationTest {
 
         return new SpringApplicationBuilder(ReadyroadApplication.class)
                 .web(WebApplicationType.NONE)
+                .initializers(new PostgresTestDatabase())
                 .run(arguments.toArray(String[]::new));
     }
 }

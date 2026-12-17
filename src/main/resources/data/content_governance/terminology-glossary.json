@@ -225,15 +225,15 @@
         "NL": "bebouwde kom",
         "EN": "built-up area",
         "FR": "agglomération",
-        "AR": "منطقة مبنية"
+        "AR": "المنطقة السكنية"
       },
       "definition": "An area whose entrance and exit are indicated by F1 and F3 variants.",
-      "context": "Do not translate it as a generic residential neighbourhood.",
+      "context": "Do not translate it as a generic residential neighbourhood. The owner-approved Arabic term is المنطقة السكنية; it means the legal area between the F1 and F3 signs and is never used for woonerf/erf (see LIVING_STREET).",
       "preferred_wording": {
         "NL": "bebouwde kom",
         "EN": "built-up area",
         "FR": "agglomération",
-        "AR": "منطقة مبنية"
+        "AR": "المنطقة السكنية"
       },
       "forbidden_or_misleading_wording": [
         "residential area"

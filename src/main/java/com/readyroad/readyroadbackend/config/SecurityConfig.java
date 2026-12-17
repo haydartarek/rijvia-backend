@@ -1,5 +1,6 @@
 package com.readyroad.readyroadbackend.config;
 
+import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -97,6 +98,10 @@ public class SecurityConfig {
                                 .csrf(AbstractHttpConfigurer::disable)
                                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                                 .authorizeHttpRequests(auth -> auth
+                                                // A failure outside the controllers is forwarded to /error. Denying
+                                                // that forward turned a server fault into 401 and signed the learner out.
+                                                .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+
                                                 // Health & Monitoring
                                                 .requestMatchers("/actuator/health", "/actuator/info").permitAll()
                                                 .requestMatchers("/api/health").permitAll()

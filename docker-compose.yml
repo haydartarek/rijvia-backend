@@ -47,6 +47,8 @@ services:
       dockerfile: Dockerfile
     container_name: readyroad-backend
     restart: unless-stopped
+    # Measured shutdown (DC-6.10C): worker 12.9s, web phase capped at 30s; Docker default 10s force-kills an active worker.
+    stop_grace_period: 45s
 
     depends_on:
       postgres:
@@ -59,7 +61,6 @@ services:
       # One-time Checkout: inject through the local environment, never commit credentials.
       STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
-      STRIPE_PRICE_ID_3_DAYS: ${STRIPE_PRICE_ID_3_DAYS:-}
       STRIPE_PRICE_ID_1_WEEK: ${STRIPE_PRICE_ID_1_WEEK:-}
       RIJVIA_PAYMENTS_ENABLED: ${RIJVIA_PAYMENTS_ENABLED:-false}
       STRIPE_PRICE_ID_2_WEEKS: ${STRIPE_PRICE_ID_2_WEEKS:-}

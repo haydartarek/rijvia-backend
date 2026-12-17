@@ -47,10 +47,8 @@ import com.readyroad.readyroadbackend.mapper.ExamMapper;
 import com.readyroad.readyroadbackend.storage.MediaUrlResolver;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -695,7 +693,8 @@ public class ExamService {
      * Records that one question was actually rendered to the exam owner.
      * Repeated requests for the same persisted exam question are idempotent.
      */
-    @Transactional
+    // The paywall pause saved by enforceQuestionAccess must survive the rejection.
+    @Transactional(noRollbackFor = {ExamExpiredException.class, FreeExamLimitReachedException.class})
     public void recordQuestionPresented(Long examId, Long questionId, Long userId) {
         ExamSimulation exam = examRepository.findById(examId)
                 .orElseThrow(() -> new ExamNotFoundException(
@@ -757,7 +756,8 @@ public class ExamService {
      * @throws QuestionNotFoundException if question not found in exam
      * @throws InvalidAnswerException    if selected option invalid
      */
-    @Transactional
+    // The paywall pause saved by enforceQuestionAccess must survive the rejection.
+    @Transactional(noRollbackFor = {ExamExpiredException.class, FreeExamLimitReachedException.class})
     public SubmitExamAnswerResponse submitAnswer(
             Long examId,
             Long questionId,
@@ -930,7 +930,8 @@ public class ExamService {
      * timer expires. Repeated timeout requests and a timeout racing an already
      * persisted answer are harmless.
      */
-    @Transactional
+    // The paywall pause saved by enforceQuestionAccess must survive the rejection.
+    @Transactional(noRollbackFor = {ExamExpiredException.class, FreeExamLimitReachedException.class})
     public void recordQuestionTimeout(Long examId, Long questionId, Long userId) {
         Instant timedOutAt = Instant.now();
         ExamSimulation exam = examRepository.findByIdForUpdate(examId)
@@ -1349,7 +1350,8 @@ public class ExamService {
      * @throws ExamNotCompletedException if exam not completed
      * @throws UnauthorizedException     if user doesn't own the exam
      */
-    @Transactional // ✅ Writable transaction (allows auto-expire save)
+    // The auto-expire save must survive the ExamNotCompletedException below.
+    @Transactional(noRollbackFor = ExamNotCompletedException.class)
     public ExamResultsDTO getExamResults(Long examId, Long userId) {
         log.info("Fetching exam results: examId={}, userId={}", examId, userId);
 

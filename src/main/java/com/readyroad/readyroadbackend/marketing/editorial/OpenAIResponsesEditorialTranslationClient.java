@@ -16,8 +16,13 @@ import com.openai.models.responses.StructuredResponseCreateParams;
 import com.readyroad.readyroadbackend.marketing.config.MarketingProperties;
 import com.readyroad.readyroadbackend.marketing.content.OpenAIContentGenerationException;
 import com.readyroad.readyroadbackend.marketing.content.OpenAIRequestFailure;
+import jakarta.annotation.PreDestroy;
 import java.io.IOException;
 import java.time.Duration;
+import java.util.IdentityHashMap;
+import java.util.Map;
+import java.util.Objects;
+import java.util.function.Supplier;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
@@ -64,7 +69,11 @@ public class OpenAIResponsesEditorialTranslationClient implements EditorialTrans
 
     private final MarketingProperties properties;
     private final ObjectMapper objectMapper;
-    private volatile OpenAIClient client;
+    private final OpenAIClient borrowedClient;
+    private final Supplier<OpenAIClient> clientFactory;
+    private final Map<OpenAIClient, Integer> activeClients = new IdentityHashMap<>();
+    private boolean closed;
+    private OpenAIClient client;
 
     @Autowired
     public OpenAIResponsesEditorialTranslationClient(
@@ -83,9 +92,23 @@ public class OpenAIResponsesEditorialTranslationClient implements EditorialTrans
             MarketingProperties properties,
             ObjectMapper objectMapper,
             OpenAIClient client) {
+        this(properties, objectMapper, client, () -> OpenAIOkHttpClient.builder()
+                .apiKey(properties.getContent().getApiKey())
+                .timeout(Duration.ofSeconds(90))
+                .maxRetries(0)
+                .build());
+    }
+
+    OpenAIResponsesEditorialTranslationClient(
+            MarketingProperties properties,
+            ObjectMapper objectMapper,
+            OpenAIClient client,
+            Supplier<OpenAIClient> clientFactory) {
         this.properties = properties;
         this.objectMapper = objectMapper;
+        this.borrowedClient = client;
         this.client = client;
+        this.clientFactory = Objects.requireNonNull(clientFactory);
     }
 
     @Override
@@ -174,6 +197,8 @@ public class OpenAIResponsesEditorialTranslationClient implements EditorialTrans
             throw new OpenAIContentGenerationException(
                     "OPENAI_CLIENT_FAILURE",
                     "OpenAI translation client request failed");
+        } finally {
+            release(activeClient);
         }
     }
 
@@ -248,6 +273,8 @@ public class OpenAIResponsesEditorialTranslationClient implements EditorialTrans
             throw new OpenAIContentGenerationException("MALFORMED_STRUCTURED_OUTPUT", "OpenAI returned an invalid keyword response");
         } catch (OpenAIException clientError) {
             throw new OpenAIContentGenerationException("OPENAI_CLIENT_FAILURE", "OpenAI keyword request failed");
+        } finally {
+            release(activeClient);
         }
     }
 
@@ -294,39 +321,67 @@ public class OpenAIResponsesEditorialTranslationClient implements EditorialTrans
         }
     }
 
-    private OpenAIClient client() {
-        OpenAIClient resolved = client;
-
-        if (resolved == null) {
-            synchronized (this) {
-                resolved = client;
-
-                if (resolved == null) {
-                    resolved =
-                            OpenAIOkHttpClient.builder()
-                                    .apiKey(
-                                            properties.getContent()
-                                                    .getApiKey())
-                                    .timeout(
-                                            Duration.ofSeconds(90))
-                                    .maxRetries(0)
-                                    .build();
-
-                    client = resolved;
-                }
-            }
+    private synchronized OpenAIClient client() {
+        if (closed) {
+            throw new OpenAIContentGenerationException(
+                    "OPENAI_CLIENT_FAILURE", "OpenAI client is shutting down");
         }
-
-        return resolved;
+        if (client == null) {
+            client = Objects.requireNonNull(clientFactory.get(), "OpenAI client factory returned null");
+        }
+        activeClients.merge(client, 1, Integer::sum);
+        return client;
     }
 
-    private void invalidate(
-            OpenAIClient failedClient) {
+    private synchronized void invalidate(OpenAIClient failedClient) {
+        if (client == failedClient) {
+            client = null;
+        }
+    }
 
+    private void release(OpenAIClient activeClient) {
+        boolean retired = false;
         synchronized (this) {
-            if (client == failedClient) {
-                client = null;
+            int remaining = activeClients.get(activeClient) - 1;
+            if (remaining == 0) {
+                activeClients.remove(activeClient);
+                retired = client != activeClient;
+            } else {
+                activeClients.put(activeClient, remaining);
             }
+        }
+        if (retired) {
+            closeOwnedClient(activeClient);
+        }
+    }
+
+    @PreDestroy
+    void closeClient() {
+        OpenAIClient idle = null;
+        synchronized (this) {
+            if (closed) {
+                return;
+            }
+            closed = true;
+            if (client != null && !activeClients.containsKey(client)) {
+                idle = client;
+            }
+            // Active clients will be closed by their final release.
+            client = null;
+        }
+        closeOwnedClient(idle);
+    }
+
+    private void closeOwnedClient(OpenAIClient candidate) {
+        if (candidate == null || candidate == borrowedClient) {
+            return;
+        }
+        try {
+            candidate.close();
+        } catch (RuntimeException error) {
+            // Cleanup must not hide the original request failure.
+            System.getLogger(getClass().getName()).log(System.Logger.Level.WARNING,
+                    "OpenAI client cleanup failed: " + error.getClass().getSimpleName());
         }
     }
 

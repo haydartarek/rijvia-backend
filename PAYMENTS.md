@@ -17,7 +17,6 @@ Inject all six variables through the environment or deployment secret store:
 | --- | --- |
 | `STRIPE_SECRET_KEY` | Server-only Stripe key for the verified account. Prefer a restricted key with Checkout Sessions write access and the required catalog permissions. |
 | `STRIPE_WEBHOOK_SECRET` | Signing secret for this environment's webhook destination or local listener. |
-| `STRIPE_PRICE_ID_3_DAYS` | Existing one-time Price granting 3 days. |
 | `STRIPE_PRICE_ID_1_WEEK` | Existing one-time Price granting 7 days. |
 | `STRIPE_PRICE_ID_4_WEEKS` | Existing one-time Price granting 28 days. |
 | `APP_BASE_URL` | Absolute frontend HTTP(S) origin, without credentials, path, query, or fragment. |

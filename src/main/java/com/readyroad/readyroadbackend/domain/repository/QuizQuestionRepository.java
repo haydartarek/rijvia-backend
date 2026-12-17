@@ -11,6 +11,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import jakarta.persistence.LockModeType;
@@ -150,8 +151,11 @@ public interface QuizQuestionRepository extends JpaRepository<QuizQuestion, Long
         /**
          * Admin paginated search with optional filters.
          * Mirrors the admin sign pagination pattern.
+         * Only the to-one category is fetched here: fetching the options collection
+         * together with a Pageable makes Hibernate paginate in memory. Load the
+         * options for the returned page with {@link #findAllWithOptionsByIdIn}.
          */
-        @EntityGraph(attributePaths = { "options", "category" })
+        @EntityGraph(attributePaths = { "category" })
         @Query("SELECT qq FROM QuizQuestion qq JOIN qq.category c WHERE " +
                         "(:categoryCode IS NULL OR c.code = :categoryCode) AND " +
                         "(:difficulty IS NULL OR qq.difficultyLevel = :difficulty) AND " +
@@ -169,6 +173,11 @@ public interface QuizQuestionRepository extends JpaRepository<QuizQuestion, Long
                         @Param("hasImage") Boolean hasImage,
                         @Param("q") String q,
                         Pageable pageable);
+
+        /** Loads the given questions with options and category in one query (order is not guaranteed). */
+        @EntityGraph(attributePaths = { "options", "category" })
+        @Query("SELECT DISTINCT qq FROM QuizQuestion qq WHERE qq.id IN :ids")
+        List<QuizQuestion> findAllWithOptionsByIdIn(@Param("ids") Collection<Long> ids);
 
         /**
          * Find a single question with options eagerly loaded (for admin detail view).

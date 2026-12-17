@@ -41,7 +41,7 @@ class PasswordResetServiceLanguageTest {
         user = mock(User.class);
         when(user.getId()).thenReturn(7L);
         when(user.getFullName()).thenReturn("Driver");
-        when(userRepository.findByEmail("driver@example.com")).thenReturn(Optional.of(user));
+        when(userRepository.findByEmailIgnoreCase("driver@example.com")).thenReturn(Optional.of(user));
         when(tokenRepository.save(any(PasswordResetToken.class))).thenAnswer(call -> call.getArgument(0));
     }
 
@@ -79,6 +79,15 @@ class PasswordResetServiceLanguageTest {
         service.forgotPassword("driver@example.com", "xx");
 
         verify(emailService).sendPasswordResetEmail(eq("driver@example.com"), anyString(), eq("Driver"), eq("en"));
+    }
+
+    @Test
+    void findsTheAccountWhenTheEmailIsTypedWithCapitals() {
+        when(userRepository.findByEmailIgnoreCase("Driver@Example.com")).thenReturn(Optional.of(user));
+
+        service.forgotPassword("Driver@Example.com", "nl");
+
+        verify(emailService).sendPasswordResetEmail(eq("Driver@Example.com"), anyString(), eq("Driver"), eq("nl"));
     }
 
     @Test

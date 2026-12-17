@@ -40,6 +40,42 @@ for sign_image in \
     fail "expected normalized traffic sign asset is missing: ${sign_image}"
 done
 
+deploy_script="${SCRIPT_DIR}/../scripts/deploy-production.sh"
+backup_line="$(grep -nFx 'backup_database' "$deploy_script" | cut -d: -f1)"
+activation_line="$(grep -nFx 'activation_started=1' "$deploy_script" | cut -d: -f1)"
+[[ -n "$backup_line" && -n "$activation_line" ]] && (( backup_line < activation_line )) ||
+  fail "a database backup must run before the release is activated"
+
+# Run the pre-activation dump with stand-ins: it must leave only an encrypted
+# file behind, and a failed dump must fail and leave nothing.
+dump_check() (
+  export BACKUP_ROOT="$1" BACKUP_STATE_DIR="$1/state" \
+    AGE_RECIPIENT_FILE="${TEST_ROOT}/recipient"
+  dump_exit="$2"
+  BACKUP_LIBRARY="${SCRIPT_DIR}/../backup/backup-lib.sh"
+  DATABASE_CONTAINER=database RELEASE_RETENTION=5
+  logger() { :; }
+  age() { printf 'encrypted\n' >"$4"; }
+  docker() {
+    [[ "$*" != *pg_dump* ]] || { printf 'user data\n'; return "$dump_exit"; }
+  }
+  eval "$(sed -n '/^backup_database() (/,/^)/p' "$deploy_script")"
+  backup_database >/dev/null
+)
+printf 'age1testrecipient\n' >"${TEST_ROOT}/recipient"
+dump_check "${TEST_ROOT}/dump-ok" 0 || fail "pre-activation dump"
+[[ "$(find "${TEST_ROOT}/dump-ok" -name '*.dump.age' | wc -l)" == 1 ]] ||
+  fail "encrypted pre-activation dump is missing"
+[[ -z "$(find "${TEST_ROOT}/dump-ok" -name '*.dump')" ]] ||
+  fail "plaintext database dump was left behind"
+set +e
+dump_check "${TEST_ROOT}/dump-failed" 1
+dump_status=$?
+set -e
+(( dump_status != 0 )) || fail "a failed dump must stop the deployment"
+[[ -z "$(find "${TEST_ROOT}/dump-failed" -name '*.dump*')" ]] ||
+  fail "a failed dump left a file behind"
+
 make_release() {
   local name="$1"
   local status="${2:-SUCCESS}"

@@ -6,6 +6,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ApplicationContext;
 import org.springframework.test.context.ActiveProfiles;
+import com.readyroad.readyroadbackend.testsupport.PostgresTestDatabase;
+import org.springframework.test.context.ContextConfiguration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -17,7 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * **What This Test DOES:**
  * - ✅ Verifies Spring Boot application context starts
  * - ✅ Validates all required beans (repositories, services, controllers)
- * - ✅ Confirms database schema creation (H2 in-memory)
+ * - ✅ Confirms database schema creation (PostgreSQL)
  * - ✅ Tests JPA entity mappings
  *
  * **What This Test DOES NOT:**
@@ -31,7 +33,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * {@link com.readyroad.readyroadbackend.integration.AuthenticationIntegrationTest}
  *
  * **Profile:** "test" only (no "secure")
- * **Database:** H2 in-memory (MySQL compatibility mode)
+ * **Database:** PostgreSQL (Testcontainers)
  * **Flyway:** Disabled (schema created by Hibernate)
  *
  * @author ReadyRoad Team
@@ -39,6 +41,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 @SpringBootTest
 @ActiveProfiles("test")  // ⚠️ NOTE: "secure" profile NOT active - no JWT security here
+@ContextConfiguration(initializers = PostgresTestDatabase.class)
 @DisplayName("ReadyRoad Backend - Application Context Tests")
 public class ReadyRoadIntegrationTest {
 

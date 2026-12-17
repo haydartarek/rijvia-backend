@@ -3,14 +3,18 @@ package com.readyroad.readyroadbackend.service;
 import com.readyroad.readyroadbackend.BaseIntegrationTest; // ✅ Add this import
 import com.readyroad.readyroadbackend.domain.entity.ExamSimulation;
 import com.readyroad.readyroadbackend.domain.entity.ExamSimulationQuestion;
+import com.readyroad.readyroadbackend.domain.entity.QuizAnswerOption;
 import com.readyroad.readyroadbackend.domain.entity.QuizQuestion;
 import com.readyroad.readyroadbackend.domain.repository.ExamSimulationQuestionRepository;
 import com.readyroad.readyroadbackend.domain.repository.ExamSimulationRepository;
 import com.readyroad.readyroadbackend.domain.repository.QuizQuestionRepository;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.readyroad.readyroadbackend.dto.exam.ExamStartResponse;
 import com.readyroad.readyroadbackend.exception.ActiveExamAlreadyExistsException;
 import com.readyroad.readyroadbackend.exception.ExamQuestionPoolUnavailableException;
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -45,6 +49,12 @@ class ExamServiceIntegrationTest extends BaseIntegrationTest { // ✅ Changed fr
 
     @Autowired
     private QuizQuestionRepository quizQuestionRepository;
+
+    @Autowired
+    private EntityManager entityManager;
+
+    @Autowired
+    private ObjectMapper objectMapper;
 
     private Long testUserId;
 
@@ -127,10 +137,49 @@ class ExamServiceIntegrationTest extends BaseIntegrationTest { // ✅ Changed fr
     }
 
     @Test
-    @Disabled("Belgian compliance already tested in BelgianComplianceIntegrationTest - JPA lazy loading complexity")
     @DisplayName("Story A1: All questions have 2-3 options")
     void testAllQuestionsHave2to3Options() {
-        // Test disabled - Belgian 2-3 options rule is already thoroughly tested
+        // Given: a generated exam
+        ExamSimulation exam = examService.startExamSimulation(testUserId);
+
+        // When: each delivered question is inspected again from the database. Clearing the
+        // persistence context makes the options load lazily, exactly as production code sees them.
+        entityManager.flush();
+        entityManager.clear();
+        List<ExamSimulationQuestion> delivered = examQuestionRepository.findByExamIdOrderByQuestionOrder(exam.getId());
+
+        // Then: every delivered question has two or three eligible options, exactly one of them correct
+        assertThat(delivered).hasSize(50);
+        for (ExamSimulationQuestion item : delivered) {
+            QuizQuestion question = quizQuestionRepository.findById(item.getQuestionId()).orElseThrow();
+            List<QuizAnswerOption> eligible = question.getDeliverableOptions();
+            assertThat(eligible)
+                    .as("eligible options of delivered question %d", question.getId())
+                    .hasSizeBetween(2, 3);
+            assertThat(eligible.stream().filter(QuizAnswerOption::getIsCorrect).count())
+                    .as("correct options of delivered question %d", question.getId())
+                    .isEqualTo(1L);
+        }
+    }
+
+    @Test
+    @DisplayName("Story A1: Delivered exam questions do not reveal the correct answer")
+    void testDeliveredPayloadDoesNotRevealCorrectAnswers() throws Exception {
+        // When: the learner payload of a new exam is built
+        ExamStartResponse response = examService.startExamResponse(testUserId);
+        JsonNode json = objectMapper.valueToTree(response);
+
+        // Then: it has 50 questions and no field name anywhere mentions correctness
+        assertThat(json.path("questions")).hasSize(50);
+        List<String> fieldNames = new java.util.ArrayList<>();
+        collectFieldNames(json, fieldNames);
+        assertThat(fieldNames).isNotEmpty();
+        assertThat(fieldNames).noneMatch(name -> name.toLowerCase().contains("correct"));
+    }
+
+    private static void collectFieldNames(JsonNode node, List<String> into) {
+        node.fieldNames().forEachRemaining(into::add);
+        node.forEach(child -> collectFieldNames(child, into));
     }
 
     @Test

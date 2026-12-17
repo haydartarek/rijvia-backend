@@ -22,7 +22,8 @@ public class PasswordResetToken {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, unique = true, length = 36)
+    /** SHA-256 hex of the token that was e-mailed; the raw token is never stored. */
+    @Column(nullable = false, unique = true, length = 64)
     private String token;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)

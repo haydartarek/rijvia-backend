@@ -5,6 +5,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.readyroad.readyroadbackend.dto.GoogleAuthExchangeRequest;
 import com.readyroad.readyroadbackend.exception.SocialAuthException;
+import jakarta.annotation.PreDestroy;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URLEncoder;
@@ -46,6 +47,11 @@ public class GoogleOAuthService {
 
     @Value("${google.oauth.user-info-uri:https://openidconnect.googleapis.com/v1/userinfo}")
     private String userInfoUri;
+
+    @PreDestroy
+    void closeHttpClient() {
+        httpClient.close();
+    }
 
     public GoogleUserInfo exchangeCodeForUser(GoogleAuthExchangeRequest request) {
         ensureConfigured();

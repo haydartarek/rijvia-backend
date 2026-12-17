@@ -22,7 +22,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 
 @Testcontainers
 class LearningNotificationOutboxPostgreSqlIntegrationTest {
-    @Container static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine");
+    @Container static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17.6-alpine");
     JdbcTemplate jdbc;
     TransactionTemplate tx;
     LearningNotificationOutbox outbox;
@@ -125,6 +125,21 @@ class LearningNotificationOutboxPostgreSqlIntegrationTest {
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM learning_notification_deliveries WHERE status='SENT'", Integer.class)).isEqualTo(2);
         verify(transport, times(1)).send(eq("PUSH"), eq(subscriptionId), any());
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM notifications", Integer.class)).isEqualTo(1);
+    }
+
+    @Test
+    void unconfiguredChannelsStayPendingWithoutRetries() {
+        enqueue();
+        worker.processQueue();
+        assertThat(jdbc.queryForMap("SELECT status, attempts FROM learning_notification_deliveries"))
+                .containsEntry("status", "PENDING").containsEntry("attempts", 0);
+        verify(transport, never()).send(any(), any(), any());
+
+        when(transport.emailAvailable()).thenReturn(true);
+        when(transport.send(eq("EMAIL"), isNull(), any())).thenReturn(true);
+        worker.processQueue();
+        assertThat(jdbc.queryForObject("SELECT status FROM learning_notification_deliveries", String.class))
+                .isEqualTo("SENT");
     }
 
     @Test

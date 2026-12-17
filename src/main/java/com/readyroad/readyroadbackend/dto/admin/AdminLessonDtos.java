@@ -110,7 +110,8 @@ public final class AdminLessonDtos {
             DraftResponse draft,
             List<CategoryLinkResponse> categoryLinks,
             List<MediaAssetResponse> mediaAssets,
-            List<VersionSummary> versions) {
+            List<VersionSummary> versions,
+            boolean versionConsistent) {
     }
 
     public record SaveDraftRequest(
@@ -150,5 +151,18 @@ public final class AdminLessonDtos {
     public record PublishRequest(
             @NotNull Long expectedRevision,
             String changeNote) {
+    }
+
+    /** Optional note for adopting the current public content as the next version. */
+    public record ReconcileRequest(
+            @Size(max = 500) String changeNote) {
+    }
+
+    /** Outcome for one lesson: RECONCILED, CONSISTENT or SKIPPED (with the reason). */
+    public record ReconcileResult(
+            String lessonCode,
+            String outcome,
+            int versionNumber,
+            String message) {
     }
 }

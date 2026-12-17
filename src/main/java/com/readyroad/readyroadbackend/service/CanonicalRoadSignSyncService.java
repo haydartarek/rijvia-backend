@@ -33,6 +33,10 @@ public class CanonicalRoadSignSyncService {
 
     @Transactional
     public int syncCanonicalFields() {
+        var seeds = canonicalSignCatalogService.getCanonicalSeeds();
+        if (seeds.isEmpty()) {
+            throw new IllegalStateException("Refusing canonical road-sign sync with an empty catalog");
+        }
         List<RoadSign> existingSigns = roadSignRepository.findAll();
         Map<String, RoadSign> byRoute = new LinkedHashMap<>();
         Map<String, RoadSign> bySignCode = new LinkedHashMap<>();
@@ -49,14 +53,13 @@ public class CanonicalRoadSignSyncService {
         }
 
         List<RoadSign> toSave = new ArrayList<>();
-        List<RoadSign> toDelete = new ArrayList<>();
         Set<Long> claimedIds = new LinkedHashSet<>();
         int created = 0;
         int updated = 0;
         int reactivated = 0;
-        int deleted = 0;
+        int deactivated = 0;
 
-        for (CanonicalSignCatalogService.CanonicalSignSeed seed : canonicalSignCatalogService.getCanonicalSeeds()) {
+        for (CanonicalSignCatalogService.CanonicalSignSeed seed : seeds) {
             RoadSign sign = findMatchingSign(seed, byRoute, bySignCode, claimedIds);
 
             boolean isNew = false;
@@ -93,9 +96,12 @@ public class CanonicalRoadSignSyncService {
         }
 
         for (RoadSign sign : existingSigns) {
-            if (sign.getId() != null && !claimedIds.contains(sign.getId())) {
-                toDelete.add(sign);
-                deleted++;
+            if (sign.getId() != null && !claimedIds.contains(sign.getId())
+                    && Boolean.TRUE.equals(sign.getIsActive())) {
+                // Preserve historical foreign-key references and the original ID.
+                sign.setIsActive(false);
+                toSave.add(sign);
+                deactivated++;
             }
         }
 
@@ -103,17 +109,13 @@ public class CanonicalRoadSignSyncService {
             roadSignRepository.saveAll(toSave);
         }
 
-        if (!toDelete.isEmpty()) {
-            roadSignRepository.deleteAll(toDelete);
-        }
-
-        int changedRows = created + updated + reactivated + deleted;
+        int changedRows = created + updated + reactivated + deactivated;
         log.info(
-                "Canonical road-sign sync completed: created={}, updated={}, reactivated={}, deleted={}, totalChanged={}",
+                "Canonical road-sign sync completed: created={}, updated={}, reactivated={}, deactivated={}, totalChanged={}",
                 created,
                 updated,
                 reactivated,
-                deleted,
+                deactivated,
                 changedRows);
         return changedRows;
     }

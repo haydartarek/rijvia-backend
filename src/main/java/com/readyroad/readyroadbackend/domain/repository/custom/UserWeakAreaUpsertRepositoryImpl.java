@@ -28,52 +28,30 @@ public class UserWeakAreaUpsertRepositoryImpl implements UserWeakAreaUpsertRepos
                  CURRENT_TIMESTAMP)
             """;
 
-    private static final String MYSQL_SIGN_UPSERT = SIGN_INSERT + mysqlUpdateClause();
-    private static final String MYSQL_CATEGORY_UPSERT = CATEGORY_INSERT + mysqlUpdateClause();
-    private static final String POSTGRESQL_SIGN_UPSERT = SIGN_INSERT
-            + postgresqlUpdateClause("user_id, traffic_sign_code");
-    private static final String POSTGRESQL_CATEGORY_UPSERT = CATEGORY_INSERT
-            + postgresqlUpdateClause("user_id, category");
+    private static final String SIGN_UPSERT = SIGN_INSERT + updateClause("user_id, traffic_sign_code");
+    private static final String CATEGORY_UPSERT = CATEGORY_INSERT + updateClause("user_id, category");
 
     private final NamedParameterJdbcTemplate jdbcTemplate;
-    private final DatabaseDialectResolver dialectResolver;
 
     public UserWeakAreaUpsertRepositoryImpl(DataSource dataSource) {
         this.jdbcTemplate = new NamedParameterJdbcTemplate(dataSource);
-        this.dialectResolver = new DatabaseDialectResolver(dataSource);
     }
 
     @Override
     @Transactional
     public void upsertBySignCode(Long userId, String signCode, int totalQ, int correct, int wrong) {
-        jdbcTemplate.update(isPostgreSql() ? POSTGRESQL_SIGN_UPSERT : MYSQL_SIGN_UPSERT,
+        jdbcTemplate.update(SIGN_UPSERT,
                 parameters(userId, signCode, totalQ, correct, wrong));
     }
 
     @Override
     @Transactional
     public void upsertByCategoryName(Long userId, String category, int totalQ, int correct, int wrong) {
-        jdbcTemplate.update(isPostgreSql() ? POSTGRESQL_CATEGORY_UPSERT : MYSQL_CATEGORY_UPSERT,
+        jdbcTemplate.update(CATEGORY_UPSERT,
                 parameters(userId, category, totalQ, correct, wrong));
     }
 
-    private static String mysqlUpdateClause() {
-        // Accuracy is assigned before counters because MySQL evaluates assignments left-to-right.
-        return """
-                ON DUPLICATE KEY UPDATE
-                    accuracy_percentage = CASE
-                        WHEN total_questions + :totalQ > 0
-                        THEN (correct_answers + :correct) * 100.0 / (total_questions + :totalQ)
-                        ELSE 0.0
-                    END,
-                    total_questions = total_questions + :totalQ,
-                    correct_answers = correct_answers + :correct,
-                    wrong_answers = wrong_answers + :wrong,
-                    last_updated = CURRENT_TIMESTAMP
-                """;
-    }
-
-    private static String postgresqlUpdateClause(String conflictTarget) {
+    private static String updateClause(String conflictTarget) {
         return """
                 ON CONFLICT (%s) DO UPDATE SET
                     accuracy_percentage = CASE
@@ -101,9 +79,5 @@ public class UserWeakAreaUpsertRepositoryImpl implements UserWeakAreaUpsertRepos
                 .addValue("totalQ", totalQ)
                 .addValue("correct", correct)
                 .addValue("wrong", wrong);
-    }
-
-    private boolean isPostgreSql() {
-        return dialectResolver.dialect() == DatabaseDialectResolver.DatabaseDialect.POSTGRESQL;
     }
 }

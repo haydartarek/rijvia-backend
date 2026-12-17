@@ -1,5 +1,6 @@
 package com.readyroad.readyroadbackend.marketing.analytics;
 
+import jakarta.annotation.PreDestroy;
 import java.net.http.HttpClient;
 import java.time.Duration;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
@@ -10,15 +11,21 @@ import org.springframework.web.client.RestClient;
 public class GoogleReadOnlyHttpClient {
 
     private final RestClient client;
+    private final HttpClient httpClient;
 
     public GoogleReadOnlyHttpClient() {
-        HttpClient httpClient = HttpClient.newBuilder()
+        this.httpClient = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(10))
                 .followRedirects(HttpClient.Redirect.NORMAL)
                 .build();
         JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(httpClient);
         requestFactory.setReadTimeout(Duration.ofSeconds(45));
         this.client = RestClient.builder().requestFactory(requestFactory).build();
+    }
+
+    @PreDestroy
+    void closeHttpClient() {
+        httpClient.close();
     }
 
     public RestClient client() {

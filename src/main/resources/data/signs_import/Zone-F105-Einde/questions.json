@@ -304,10 +304,10 @@
         "explanation": "La fin d'une zone piétonne ne fixe pas une vitesse uniforme pour toute la Belgique. La bonne limite dépend de la région et des panneaux présents."
       },
       "AR": {
-        "question": "تغادر منطقة مشاة داخل المنطقة المبنية ولا توجد علامة سرعة أخرى. أي قاعدة تتبع؟",
+        "question": "تغادر منطقة مشاة داخل المنطقة السكنية ولا توجد علامة سرعة أخرى. أي قاعدة تتبع؟",
         "choices": [
           {
-            "text": "قاعدة السرعة الإقليمية داخل المنطقة المبنية، ما لم تُشر علامة إلى حد آخر",
+            "text": "قاعدة السرعة الإقليمية داخل المنطقة السكنية، ما لم تُشر علامة إلى حد آخر",
             "is_correct": true
           },
           {

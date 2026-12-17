@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.readyroad.readyroadbackend.marketing.config.MarketingProperties;
 import com.readyroad.readyroadbackend.marketing.task.MarketingTaskExecutionException;
+import jakarta.annotation.PreDestroy;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URLEncoder;
@@ -33,19 +34,36 @@ public class OfficialYouTubeReadClient implements YouTubeReadClient {
     private final ObjectMapper objectMapper;
     private final MarketingProperties properties;
     private final HttpClient httpClient;
+    private final boolean ownsHttpClient;
 
     @Autowired
     public OfficialYouTubeReadClient(ObjectMapper objectMapper, MarketingProperties properties) {
-        this(objectMapper, properties, HttpClient.newBuilder().connectTimeout(TIMEOUT).build());
+        this(objectMapper, properties, HttpClient.newBuilder().connectTimeout(TIMEOUT).build(), true);
     }
 
     OfficialYouTubeReadClient(
             ObjectMapper objectMapper,
             MarketingProperties properties,
             HttpClient httpClient) {
+        this(objectMapper, properties, httpClient, false);
+    }
+
+    private OfficialYouTubeReadClient(
+            ObjectMapper objectMapper,
+            MarketingProperties properties,
+            HttpClient httpClient,
+            boolean ownsHttpClient) {
         this.objectMapper = objectMapper;
         this.properties = properties;
         this.httpClient = httpClient;
+        this.ownsHttpClient = ownsHttpClient;
+    }
+
+    @PreDestroy
+    void closeHttpClient() {
+        if (ownsHttpClient) {
+            httpClient.close();
+        }
     }
 
     @Override

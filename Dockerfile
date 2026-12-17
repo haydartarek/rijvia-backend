@@ -51,7 +51,7 @@ RUN printf '#!/bin/sh\nexec su-exec readyroad java ${JAVA_OPTS} -jar /app/app.ja
 EXPOSE 8890
 
 # Environment variables (with defaults)
-ENV SPRING_PROFILES_ACTIVE=prod \
+ENV SPRING_PROFILES_ACTIVE=secure,postgresql \
     READYROAD_SIGNS_IMPORT_PATH=/app/data/signs_import \
     JAVA_OPTS="-XX:+UseContainerSupport -XX:InitialRAMPercentage=15.0 -XX:MaxRAMPercentage=55.0 -XX:+UseSerialGC" \
     TZ=UTC

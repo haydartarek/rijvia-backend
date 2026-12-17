@@ -32,7 +32,7 @@ class LessonControllerApiContractTest {
         LessonDetailResponse lesson = new LessonDetailResponse(
                 7L, "les-30", "car", "nl", "en", "fr", "ar",
                 null, null, null, null, 30, 10,
-                List.of(page(1), page(2), page(3)));
+                List.of(page(1), page(2), page(3)), Map.of());
         when(authenticationUtil.extractUserId(authentication)).thenReturn(42L);
         when(lessonService.getLessonByIdOrCode("les-30")).thenReturn(lesson);
 

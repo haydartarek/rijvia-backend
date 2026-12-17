@@ -223,7 +223,7 @@
         "explanation": "La zone 30 réduit les vitesses de conduite afin que la gravité des blessures en cas de collision soit fortement diminuée, protégeant en particulier les usagers vulnérables comme les enfants et les cyclistes."
       },
       "AR": {
-        "question": "لماذا تُنشأ منطقة سرعة 30 في المناطق السكنية وبالقرب من المدارس؟",
+        "question": "لماذا تُنشأ منطقة سرعة 30 في الأحياء السكنية وبالقرب من المدارس؟",
         "choices": [
           {
             "text": "لحماية مستخدمي الطريق الضعفاء كالأطفال والدراجين والمشاة بتقليل سرعات الاصطدام",
@@ -234,7 +234,7 @@
             "is_correct": false
           },
           {
-            "text": "لمنع الشاحنات الثقيلة من المناطق السكنية",
+            "text": "لمنع الشاحنات الثقيلة من الأحياء السكنية",
             "is_correct": false
           }
         ],

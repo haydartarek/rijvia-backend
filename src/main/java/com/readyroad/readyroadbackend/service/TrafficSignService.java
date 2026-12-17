@@ -86,12 +86,37 @@ public class TrafficSignService {
         return toPublicResponses(roadSignRepository.findAllByIsActiveTrueOrderBySignCodeAsc());
     }
 
+    /**
+     * The unfiltered public list is the biggest read of the site (about 560 KB), so it is reused for
+     * a minute. An admin edit therefore shows on the public list within one minute.
+     */
+    private static final long PUBLIC_LIST_TTL_NANOS = 60_000_000_000L;
+    private final Object publicListLock = new Object();
+    private java.util.function.LongSupplier nanoClock = System::nanoTime;
+    private List<TrafficSignResponse> cachedPublicList;
+    private long cachedPublicListAtNanos;
+
+    void useClock(java.util.function.LongSupplier clock) {
+        this.nanoClock = clock;
+    }
+
+    private List<TrafficSignResponse> getCachedPublicSignList() {
+        synchronized (publicListLock) {
+            long now = nanoClock.getAsLong();
+            if (cachedPublicList == null || now - cachedPublicListAtNanos >= PUBLIC_LIST_TTL_NANOS) {
+                cachedPublicList = List.copyOf(getAllActiveSigns());
+                cachedPublicListAtNanos = now;
+            }
+            return cachedPublicList;
+        }
+    }
+
     public List<TrafficSignResponse> getFilteredPublicSigns(Long categoryId, String query) {
         boolean hasCategoryFilter = categoryId != null;
         boolean hasQueryFilter = query != null && !query.trim().isEmpty();
 
         if (!hasCategoryFilter && !hasQueryFilter) {
-            return getAllActiveSigns();
+            return getCachedPublicSignList();
         }
 
         if (hasCategoryFilter && !hasQueryFilter) {

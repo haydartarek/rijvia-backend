@@ -7,6 +7,8 @@ import com.readyroad.readyroadbackend.dto.admin.AdminLessonDtos.LessonSummary;
 import com.readyroad.readyroadbackend.dto.admin.AdminLessonDtos.MediaAssetResponse;
 import com.readyroad.readyroadbackend.dto.admin.AdminLessonDtos.SaveDraftRequest;
 import com.readyroad.readyroadbackend.dto.admin.AdminLessonDtos.PublishRequest;
+import com.readyroad.readyroadbackend.dto.admin.AdminLessonDtos.ReconcileRequest;
+import com.readyroad.readyroadbackend.dto.admin.AdminLessonDtos.ReconcileResult;
 import com.readyroad.readyroadbackend.dto.admin.AdminLessonDtos.TheoryCategoryResponse;
 import com.readyroad.readyroadbackend.dto.admin.AdminLessonDtos.VersionSummary;
 import com.readyroad.readyroadbackend.service.AdminLessonService;
@@ -107,6 +109,17 @@ public class AdminLessonController {
                         actorUserId));
     }
 
+    /** Discards the open draft; the expected revision protects against throwing away newer edits. */
+    @DeleteMapping("/{idOrCode}/draft")
+    public ResponseEntity<Void> discardDraft(
+            @PathVariable String idOrCode,
+            @RequestParam long expectedRevision) {
+
+        adminLessonService.discardDraft(idOrCode, expectedRevision);
+
+        return ResponseEntity.noContent().build();
+    }
+
     @PostMapping(
             value = "/{idOrCode}/media",
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -154,6 +167,61 @@ public class AdminLessonController {
                         idOrCode,
                         request.expectedRevision(),
                         request.changeNote(),
+                        actorUserId));
+    }
+
+    /** Adopts the current public content of one lesson as the next version (no new version when consistent). */
+    @PostMapping("/{idOrCode}/reconcile")
+    public ResponseEntity<VersionSummary> reconcile(
+            @PathVariable String idOrCode,
+            @Valid @RequestBody(required = false) ReconcileRequest request) {
+
+        return ResponseEntity.ok(
+                adminLessonService.reconcileCurrentContent(
+                        idOrCode,
+                        request == null ? null : request.changeNote()));
+    }
+
+    /** Reconciles every lesson whose public content differs from its latest version; one transaction per lesson. */
+    @PostMapping("/reconcile-drift")
+    public ResponseEntity<List<ReconcileResult>> reconcileAll(
+            @Valid @RequestBody(required = false) ReconcileRequest request) {
+
+        String note = request == null ? null : request.changeNote();
+        List<ReconcileResult> results = new java.util.ArrayList<>();
+        for (LessonSummary lesson : adminLessonService.listLessons()) {
+            try {
+                int before = lesson.currentVersion();
+                VersionSummary version = adminLessonService.reconcileCurrentContent(
+                        lesson.lessonCode(), note);
+                results.add(new ReconcileResult(lesson.lessonCode(),
+                        version.versionNumber() > before ? "RECONCILED" : "CONSISTENT",
+                        version.versionNumber(), null));
+            } catch (org.springframework.web.server.ResponseStatusException conflict) {
+                results.add(new ReconcileResult(lesson.lessonCode(), "SKIPPED",
+                        lesson.currentVersion(), conflict.getReason()));
+            } catch (IllegalArgumentException | IllegalStateException invalid) {
+                results.add(new ReconcileResult(lesson.lessonCode(), "SKIPPED",
+                        lesson.currentVersion(), invalid.getMessage()));
+            }
+        }
+        return ResponseEntity.ok(results);
+    }
+
+    /** Restores an earlier version's text and SEO into a new draft; publishing it appends a new version. */
+    @PostMapping("/{idOrCode}/versions/{versionNumber}/restore")
+    public ResponseEntity<DraftResponse> restoreVersion(
+            @PathVariable String idOrCode,
+            @PathVariable int versionNumber,
+            Authentication authentication) {
+
+        Long actorUserId =
+                authenticationUtil.extractUserId(authentication);
+
+        return ResponseEntity.ok(
+                adminLessonService.restoreVersionAsDraft(
+                        idOrCode,
+                        versionNumber,
                         actorUserId));
     }
 

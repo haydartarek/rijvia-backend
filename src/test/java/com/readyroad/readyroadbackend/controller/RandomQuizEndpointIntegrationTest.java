@@ -24,6 +24,8 @@ import org.springframework.web.context.WebApplicationContext;
 
 import java.util.HashSet;
 import java.util.Set;
+import com.readyroad.readyroadbackend.testsupport.PostgresTestDatabase;
+import org.springframework.test.context.ContextConfiguration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
@@ -34,11 +36,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @ActiveProfiles("test")
-@TestPropertySource(properties = {
-        "spring.datasource.url=jdbc:h2:mem:random_quiz_endpoint;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE;MODE=MYSQL",
-        "spring.jpa.open-in-view=false"
-})
-class RandomQuizEndpointTest {
+@ContextConfiguration(initializers = PostgresTestDatabase.class)
+@TestPropertySource(properties = "spring.jpa.open-in-view=false")
+class RandomQuizEndpointIntegrationTest {
 
     @Autowired
     private WebApplicationContext webApplicationContext;

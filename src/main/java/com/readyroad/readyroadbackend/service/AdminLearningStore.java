@@ -16,11 +16,9 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.core.ConnectionCallback;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
 
@@ -68,15 +66,10 @@ public class AdminLearningStore {
 
     private final JdbcTemplate jdbc;
     private final NamedParameterJdbcTemplate namedJdbc;
-    private final boolean mysql;
 
     public AdminLearningStore(JdbcTemplate jdbc) {
         this.jdbc = jdbc;
         this.namedJdbc = new NamedParameterJdbcTemplate(jdbc);
-        this.mysql = Boolean.TRUE.equals(jdbc.execute((ConnectionCallback<Boolean>) connection ->
-                connection.getMetaData().getDatabaseProductName()
-                        .toLowerCase(Locale.ROOT)
-                        .contains("mysql")));
     }
 
     public long countStudents(String query) {
@@ -316,9 +309,7 @@ public class AdminLearningStore {
     }
 
     public DifficultyPerformanceResponse findDifficultyPerformance(long userId) {
-        String difficultyExpression = mysql
-                ? "JSON_UNQUOTE(JSON_EXTRACT(q.historical_snapshot_json, '$.difficulty'))"
-                : "q.historical_snapshot_json::jsonb ->> 'difficulty'";
+        String difficultyExpression = "q.historical_snapshot_json::jsonb ->> 'difficulty'";
         String evidence = """
                 FROM exam_simulation_answers a
                 JOIN exam_simulations e ON e.id = a.exam_id
@@ -453,9 +444,7 @@ public class AdminLearningStore {
     }
 
     private String completedExams() {
-        String randomExamDuration = mysql
-                ? "TIMESTAMPDIFF(SECOND, s.started_at, s.completed_at)"
-                : "EXTRACT(EPOCH FROM (s.completed_at - s.started_at))";
+        String randomExamDuration = "EXTRACT(EPOCH FROM (s.completed_at - s.started_at))";
         return COMPLETED_EXAMS_TEMPLATE.formatted(randomExamDuration);
     }
 

@@ -26,13 +26,12 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
+import com.readyroad.readyroadbackend.testsupport.PostgresTestDatabase;
+import org.springframework.test.annotation.DirtiesContext;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
 @ActiveProfiles("postgresql")
-@Testcontainers
+@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 class FreeExamPreviewPostgreSqlIntegrationTest {
 
     private static final List<Long> EXPECTED_CATEGORY_PREVIEW_IDS =
@@ -69,37 +68,36 @@ class FreeExamPreviewPostgreSqlIntegrationTest {
                     new PreviewSeed("TH02", 428L),
                     new PreviewSeed("TH08", 65L));
 
-    @Container
-    static final PostgreSQLContainer POSTGRES =
-            new PostgreSQLContainer("postgres:17-alpine");
-
     @DynamicPropertySource
     static void properties(
             DynamicPropertyRegistry registry) {
+        // The shared container outlives this context; each context gets its own database.
+        var postgres = PostgresTestDatabase.container();
+        String databaseUrl = PostgresTestDatabase.createDatabase();
 
         registry.add(
                 "spring.datasource.url",
-                POSTGRES::getJdbcUrl);
+                () -> databaseUrl);
 
         registry.add(
                 "spring.datasource.username",
-                POSTGRES::getUsername);
+                postgres::getUsername);
 
         registry.add(
                 "spring.datasource.password",
-                POSTGRES::getPassword);
+                postgres::getPassword);
 
         registry.add(
                 "spring.flyway.url",
-                POSTGRES::getJdbcUrl);
+                () -> databaseUrl);
 
         registry.add(
                 "spring.flyway.user",
-                POSTGRES::getUsername);
+                postgres::getUsername);
 
         registry.add(
                 "spring.flyway.password",
-                POSTGRES::getPassword);
+                postgres::getPassword);
 
         registry.add(
                 "readyroad.marketing.enabled",

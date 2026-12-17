@@ -4309,6 +4309,89 @@
         "Zone-F118-Einde_Q07",
         "Zone-F118-Einde_Q08"
       ]
+    },
+    {
+      "source_id": "BE-WET1968-ALCOHOL-DRUGS",
+      "official_title": {
+        "NL": "Wet van 16 maart 1968 betreffende de politie over het wegverkeer (alcohol, drugs en onmiddellijke intrekking van het rijbewijs)",
+        "FR": "Loi du 16 mars 1968 relative à la police de la circulation routière (alcool, drogues et retrait immédiat du permis de conduire)"
+      },
+      "authority": "Belgian Federal Government / FPS Mobility and Transport",
+      "jurisdiction": "Belgium",
+      "official_url": "https://www.wegcode.be/nl/regelgeving/1968031601~invynqx4tj",
+      "effective_date": "2026-07-01",
+      "status": "CURRENT_CONSOLIDATED_INCLUDES_LAW_2026-05-25",
+      "provisions": [
+        "Article 34: legal alcohol limits",
+        "Article 37/1: alcohol interlock",
+        "Article 37bis: driving under the influence of drugs",
+        "Articles 55 and 56: immediate withdrawal of the driving licence and its return",
+        "Article 59: who may be tested",
+        "Article 60: temporary driving ban of twelve hours",
+        "Article 61bis: saliva test",
+        "Article 63: blood test"
+      ],
+      "last_verified_date": "2026-12-14",
+      "applicable_signs": [],
+      "applicable_lessons": [
+        "les-28/page-1",
+        "les-28/page-2",
+        "les-28/page-3",
+        "les-28/page-4",
+        "les-28/page-5",
+        "les-28/page-6",
+        "les-28/page-7",
+        "les-28/page-8"
+      ],
+      "applicable_questions": []
+    },
+    {
+      "source_id": "BE-FPS-MOBILITY-NEWS-2026",
+      "official_title": {
+        "NL": "Verkeersregels: binnenkort treden verschillende wijzigingen in werking",
+        "FR": "Circulation routière : plusieurs nouveautés entrent en vigueur prochainement"
+      },
+      "authority": "FPS Mobility and Transport",
+      "jurisdiction": "Belgium",
+      "official_url": "https://mobilit.belgium.be/nl/news/verkeersregels-binnenkort-treden-verschillende-wijzigingen-werking",
+      "official_url_fr": "https://mobilit.belgium.be/fr/news/circulation-routiere-plusieurs-nouveautes-entrent-en-vigueur-prochainement",
+      "effective_date": "2026-07-01",
+      "status": "CURRENT_OFFICIAL_ANNOUNCEMENT",
+      "provisions": [
+        "Temporary driving bans for alcohol become twelve hours in all cases from 1 July 2026"
+      ],
+      "last_verified_date": "2026-12-14",
+      "applicable_signs": [],
+      "applicable_lessons": [
+        "les-28/page-4"
+      ],
+      "applicable_questions": []
+    },
+    {
+      "source_id": "BE-KB1975-SPEED-ART11",
+      "official_title": {
+        "NL": "Koninklijk besluit van 1 december 1975, snelheidsregels en snelheidsborden (artikelen 11 en 68.3)",
+        "FR": "Arrêté royal du 1er décembre 1975, règles de vitesse et signaux de limitation (articles 11 et 68.3)"
+      },
+      "authority": "Belgian Federal Government / FPS Mobility and Transport",
+      "jurisdiction": "Belgium",
+      "official_url": "https://www.wegcode.be/nl/regelgeving/1975120109~hra8v386pu",
+      "effective_date": "1976-05-01",
+      "status": "CURRENT_UNTIL_REPLACEMENT",
+      "provisions": [
+        "Article 11: speed limits inside and outside built-up areas in the three regions",
+        "Article 68.3: where a C43 speed limit ends"
+      ],
+      "last_verified_date": "2026-12-14",
+      "applicable_signs": [],
+      "applicable_lessons": [
+        "les-13/page-2",
+        "les-13/page-3",
+        "les-13/page-4",
+        "les-13/page-5",
+        "les-13/page-7"
+      ],
+      "applicable_questions": []
     }
   ]
 }

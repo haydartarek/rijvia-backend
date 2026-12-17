@@ -1,6 +1,8 @@
 package com.readyroad.readyroadbackend.domain.entity;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -19,6 +21,7 @@ public class SignExam extends BaseEntity {
     private RoadSign sign;
 
     /** 1 or 2 */
+    @JdbcTypeCode(SqlTypes.SMALLINT)
     @Column(name = "exam_number", nullable = false)
     private Integer examNumber;
 

@@ -96,6 +96,24 @@ class TrafficSignServicePublicFilterTest {
         verify(signExamRepository, never()).findBySignIdAndExamNumberAndIsActiveTrue(anyLong(), eq(1));
     }
 
+    @Test
+    void unfilteredPublicListIsReusedForAMinuteThenReloaded() {
+        long[] now = { 0L };
+        trafficSignService.useClock(() -> now[0]);
+        when(roadSignRepository.findAllByIsActiveTrueOrderBySignCodeAsc()).thenReturn(List.of(
+                sign(1L, "A1a", SignCategory.DANGER, "Bend", "Slow down")));
+        when(signExamRepository.findActiveExamOneProgressConfigs()).thenReturn(List.of());
+
+        trafficSignService.getFilteredPublicSigns(null, null);
+        now[0] = 59_000_000_000L;
+        trafficSignService.getFilteredPublicSigns(null, "  ");
+        verify(roadSignRepository, org.mockito.Mockito.times(1)).findAllByIsActiveTrueOrderBySignCodeAsc();
+
+        now[0] = 61_000_000_000L;
+        trafficSignService.getFilteredPublicSigns(null, null);
+        verify(roadSignRepository, org.mockito.Mockito.times(2)).findAllByIsActiveTrueOrderBySignCodeAsc();
+    }
+
     private static RoadSign sign(Long id, String signCode, SignCategory category, String nameEn, String descriptionEn) {
         RoadSign sign = new RoadSign();
         sign.setId(id);

@@ -13,6 +13,8 @@ import com.readyroad.readyroadbackend.service.AuthenticationTokenService;
 import jakarta.servlet.FilterChain;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -51,6 +53,24 @@ class JwtAuthenticationFilterTest {
     }
 
     @Test
+    void unreadableTokenStaysAnonymous() throws Exception {
+        JwtService jwtService = mock(JwtService.class);
+        JwtAuthenticationFilter filter = new JwtAuthenticationFilter(
+                jwtService, mock(UserDetailsService.class), mock(AuthenticationTokenService.class));
+        FilterChain filterChain = mock(FilterChain.class);
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/auth/me");
+        request.addHeader("Authorization", "Bearer broken");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        when(jwtService.extractUsername("broken")).thenThrow(new io.jsonwebtoken.MalformedJwtException("broken"));
+
+        filter.doFilterInternal(request, response, filterChain);
+
+        verify(filterChain).doFilter(request, response);
+        assertThat(response.getStatus()).isEqualTo(200);
+        assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
+    }
+
+    @Test
     void revokedAdminSessionDoesNotAuthenticate() throws Exception {
         JwtService jwtService = mock(JwtService.class);
         UserDetailsService userDetailsService = mock(UserDetailsService.class);
@@ -74,5 +94,32 @@ class JwtAuthenticationFilterTest {
 
         assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
         verify(filterChain).doFilter(request, response);
+    }
+
+    @ParameterizedTest
+    @CsvSource({ "true, false, true", "false, false, false", "true, true, false" })
+    void validTokenAuthenticatesOnlyAnActiveUnlockedAccount(
+            boolean active, boolean locked, boolean authenticated) throws Exception {
+        JwtService jwtService = mock(JwtService.class);
+        UserDetailsService userDetailsService = mock(UserDetailsService.class);
+        AuthenticationTokenService authenticationTokenService = mock(AuthenticationTokenService.class);
+        JwtAuthenticationFilter filter = new JwtAuthenticationFilter(
+                jwtService, userDetailsService, authenticationTokenService);
+        com.readyroad.readyroadbackend.domain.entity.User user = new com.readyroad.readyroadbackend.domain.entity.User();
+        user.setUsername("driver");
+        user.setRole(com.readyroad.readyroadbackend.domain.enums.Role.USER);
+        user.setIsActive(active);
+        user.setIsLocked(locked);
+
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/account/access");
+        request.addHeader("Authorization", "Bearer valid-token");
+        when(jwtService.extractUsername("valid-token")).thenReturn("driver");
+        when(userDetailsService.loadUserByUsername("driver")).thenReturn(user);
+        when(jwtService.validateToken("valid-token", user)).thenReturn(true);
+        when(authenticationTokenService.isSessionActive("valid-token", user)).thenReturn(true);
+
+        filter.doFilterInternal(request, new MockHttpServletResponse(), mock(FilterChain.class));
+
+        assertThat(SecurityContextHolder.getContext().getAuthentication() != null).isEqualTo(authenticated);
     }
 }

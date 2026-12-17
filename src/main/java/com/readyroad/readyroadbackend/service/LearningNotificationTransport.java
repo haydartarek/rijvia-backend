@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.readyroad.readyroadbackend.domain.entity.Notification;
 import com.readyroad.readyroadbackend.domain.repository.UserRepository;
+import jakarta.annotation.PreDestroy;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -30,8 +31,7 @@ public class LearningNotificationTransport {
     private final ObjectMapper json;
     private final AdminLearningStore learning;
     private final JsonNode translations;
-    private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10))
-            .followRedirects(HttpClient.Redirect.NEVER).build();
+    private final HttpClient http;
     @Value("${readyroad.notifications.email-enabled:false}") private boolean emailEnabled;
     @Value("${readyroad.notifications.push-public-key:}") private String publicKey;
     @Value("${readyroad.notifications.push-private-key:}") private String privateKey;
@@ -47,6 +47,13 @@ public class LearningNotificationTransport {
             if (input == null) throw new java.io.IOException("Learning notification translations missing");
             this.translations = json.readTree(input);
         }
+        this.http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10))
+                .followRedirects(HttpClient.Redirect.NEVER).build();
+    }
+
+    @PreDestroy
+    void closeHttpClient() {
+        http.close();
     }
 
     public boolean emailAvailable() { return emailEnabled; }
@@ -143,7 +150,7 @@ public class LearningNotificationTransport {
                 var field = fields.next();
                 text = text.replace("{" + field.getKey() + "}", field.getValue().asText());
             }
-            return text;
+            return MessagePlurals.apply(text, params, locale);
         } catch (Exception ex) { throw new IllegalArgumentException("Invalid notification parameters", ex); }
     }
 

@@ -25,7 +25,7 @@ class FlywayCustomSchemaCompatibilityIntegrationTest {
     private static final String APP_SCHEMA = "readyroad";
 
     @Container
-    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine");
+    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17.6-alpine");
 
     @Test
     void migratesHistoricalV59SafelyOnRestrictedCustomSchema() throws Exception {
@@ -93,6 +93,76 @@ class FlywayCustomSchemaCompatibilityIntegrationTest {
                     WHERE sign_code IN ('A39', 'D3a', 'D3b')
                     """))
                     .isEqualTo(3);
+            // V87: "bebouwde kom" has one Arabic term and the woonwijk/woonerf texts no longer borrow it.
+            assertThat(queryString(app, """
+                    SELECT string_agg(rule_code, ',' ORDER BY rule_code)
+                    FROM traffic_rules
+                    WHERE content_ar ~ 'المنطقة المبنية|المناطق المبنية|المناطق السكنية|داخل المنطقة السكنية'
+                    """))
+                    .isEqualTo("RULE_0019,RULE_0096,RULE_0179");
+            assertThat(queryString(app, "SELECT content_ar FROM traffic_rules WHERE rule_code = 'RULE_0131'"))
+                    .contains("ومناطق المعيشة المشتركة (woonerf)", "معظم التقاطعات في الأحياء السكنية");
+            // V88: regional speed limits in all four languages, and no stray markup.
+            assertThat(queryBoolean(app, """
+                    SELECT content_nl LIKE '%Waals Gewest: 90 km/u%' AND content_ar LIKE '%والونيا: 90%'
+                       AND content_en LIKE '%Walloon Region: 90 km/h%' AND content_fr LIKE '%Région wallonne : 90 km/h%'
+                    FROM traffic_rules WHERE rule_code = 'RULE_0019'
+                    """))
+                    .isTrue();
+            assertThat(queryString(app, "SELECT content_nl FROM traffic_rules WHERE rule_code = 'RULE_0131'"))
+                    .contains("rotondes").doesNotContain("</");
+            // V89: speeding sanctions without licence points, in all four languages.
+            assertThat(queryBoolean(app, """
+                    SELECT content_nl LIKE '%€12 per extra km/u%' AND content_en LIKE '%€12 for each%'
+                       AND content_fr LIKE '%12 € par km/h%' AND content_ar LIKE '%12 يورو%'
+                       AND (content_nl || content_en || content_fr || content_ar) !~* 'punt|point|نقطة|نقاط'
+                       AND title_ar = 'تجاوز السرعة'
+                    FROM traffic_rules WHERE rule_code = 'RULE_0179'
+                    """))
+                    .isTrue();
+            // V90: rewritten rules carry the verified amounts and no licence points.
+            assertThat(queryString(app, """
+                    SELECT count(*)::text FROM traffic_rules
+                    WHERE rule_code IN ('RULE_0008','RULE_0078','RULE_0080','RULE_0114','RULE_0119','RULE_0121','RULE_0154','RULE_0161','RULE_0175','RULE_0178','RULE_0180','RULE_0181','RULE_0182','RULE_0183','RULE_0184','RULE_0185','RULE_0188','RULE_0206','RULE_0207')
+                      AND (content_nl || content_en || content_fr || content_ar) !~* '12 punten|12 points|puntenaftrek|points deduction|نقاط الرخصة|خصم نقاط|punten aftrek'
+                      -- every rewritten text is multi-line; the replaced ones were single lines
+                      AND position(E'\\n• ' in content_nl) > 0 AND position(E'\\n• ' in content_en) > 0
+                      AND position(E'\\n• ' in content_fr) > 0 AND position(E'\\n• ' in content_ar) > 0
+                    """))
+                    .isEqualTo("19");
+            assertThat(queryBoolean(app, """
+                    SELECT content_nl LIKE '%€191%' AND content_en LIKE '%€191%'
+                       AND content_fr LIKE '%191 €%' AND content_ar LIKE '%191 يورو%'
+                    FROM traffic_rules WHERE rule_code = 'RULE_0180'
+                    """))
+                    .isTrue();
+            assertThat(queryString(app, """
+                    SELECT title_en FROM traffic_rules WHERE rule_code = 'RULE_0185'
+                    """))
+                    .isEqualTo("Your driving licence: bans and exams");
+            // V91: all nine corrections landed on the V90 texts.
+            assertThat(queryString(app, """
+                    SELECT count(*)::text FROM traffic_rules WHERE
+                       (rule_code = 'RULE_0114' AND content_en LIKE '%an animal-drawn vehicle%')
+                    OR (rule_code = 'RULE_0184' AND content_nl LIKE '%200 m%' AND content_en LIKE '%200 m%'
+                        AND content_fr LIKE '%200 m%' AND content_ar LIKE '%200 م%')
+                    OR (rule_code = 'RULE_0175' AND content_nl || content_en || content_fr || content_ar NOT LIKE '%179%')
+                    """))
+                    .isEqualTo("3");
+            // V92: no rule gives new drivers a 0.2 limit; professionals keep it.
+            assertThat(queryString(app, """
+                    SELECT count(*)::text FROM traffic_rules
+                    WHERE rule_code IN ('RULE_0006','RULE_0032','RULE_0068','RULE_0171')
+                      AND (content_nl || content_en || content_fr || content_ar) ~
+                          '0,2 voor starters|0\\.2 for starters|0,2 pour les entrées|0\\.2 للمبتدئين|beginnende bestuurders: 0,2|novice drivers: 0\\.2|<2 |أقل من سنتين|لكل ميل: |alcohollimiet \\(0,2|alcohol limit \\(0\\.2|limitée \\(0,2|للكحول \\(0\\.2'
+                    """))
+                    .isEqualTo("0");
+            assertThat(queryBoolean(app, """
+                    SELECT content_nl LIKE '%0,09 mg/l%' AND content_en LIKE '%0.09 mg/l%'
+                       AND content_fr LIKE '%0,09 mg/l%' AND content_ar LIKE '%0.09 ملغ/ل%'
+                    FROM traffic_rules WHERE rule_code = 'RULE_0171'
+                    """))
+                    .isTrue();
             assertThat(queryString(app, """
                     SELECT pg_get_functiondef('readyroad.protect_article_version_history()'::regprocedure)
                     """))

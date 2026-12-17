@@ -43,6 +43,32 @@ class StudyReminderSchedulerTest {
     }
 
     @Test
+    void storedFallbackTextIsPlainAndMatchesTheLocalizedCopy() {
+        var user = new com.readyroad.readyroadbackend.domain.entity.User();
+        user.setId(17L);
+        user.setIsActive(true);
+        user.setCreatedAt(LocalDateTime.now(java.time.ZoneOffset.UTC).minusDays(3));
+        org.springframework.test.util.ReflectionTestUtils.setField(scheduler, "enabled", true);
+        org.springframework.test.util.ReflectionTestUtils.setField(scheduler, "hoursInactive", 24);
+        org.springframework.test.util.ReflectionTestUtils.setField(scheduler, "cooldownHours", 24L);
+        when(userRepository.findByRole(com.readyroad.readyroadbackend.domain.enums.Role.USER))
+                .thenReturn(List.of(user));
+        when(notificationRepository.findByUserIdAndTypeAndCreatedAtAfter(
+                org.mockito.ArgumentMatchers.eq(17L), org.mockito.ArgumentMatchers.eq(NotificationType.STUDY_REMINDER),
+                org.mockito.ArgumentMatchers.any(Instant.class))).thenReturn(List.of());
+
+        scheduler.sendStudyReminders();
+
+        var title = org.mockito.ArgumentCaptor.forClass(String.class);
+        var message = org.mockito.ArgumentCaptor.forClass(String.class);
+        org.mockito.Mockito.verify(notificationService).createStudyReminderNotification(
+                org.mockito.ArgumentMatchers.eq(17L), title.capture(), message.capture(),
+                org.mockito.ArgumentMatchers.eq(3));
+        assertThat(title.getValue()).isEqualTo("Time to Study");
+        assertThat(message.getValue()).doesNotContain("!").contains("3 days");
+    }
+
+    @Test
     void recentReminderPreventsDuplicateDelivery() {
         Long userId = 17L;
         LocalDateTime threshold = LocalDateTime.of(2026, 8, 17, 10, 0);

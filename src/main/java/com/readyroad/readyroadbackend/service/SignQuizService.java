@@ -22,7 +22,6 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.util.*;
-import java.util.Locale;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -1237,19 +1236,21 @@ public class SignQuizService {
                 List<SignRandomPracticeQuestion> rows = randomPracticeQuestionRepo.findBySessionIdOrderByQuestionOrder(
                                 sessionId);
                 Map<Long, Long> submittedMap = new HashMap<>();
+                // A null choice means the time for that question ran out: it is scored as not
+                // answered. Every assigned question must still be listed exactly once.
                 for (SignRandomPracticeAnswerRequest answer : answers) {
-                        if (answer.questionId() == null || answer.selectedChoiceId() == null
-                                        || submittedMap.putIfAbsent(answer.questionId(), answer.selectedChoiceId()) != null) {
+                        if (answer.questionId() == null || submittedMap.containsKey(answer.questionId())) {
                                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                                                "Every question must have exactly one selected answer");
+                                                "Every question must be listed exactly once");
                         }
+                        submittedMap.put(answer.questionId(), answer.selectedChoiceId());
                 }
                 Set<Long> expectedQuestionIds = rows.stream()
                                 .map(row -> row.getQuestion().getId())
                                 .collect(Collectors.toSet());
                 if (submittedMap.size() != rows.size() || !submittedMap.keySet().equals(expectedQuestionIds)) {
                         throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                                        "All assigned questions must be answered before submission");
+                                        "All assigned questions must be included in the submission");
                 }
 
                 int correctCount = 0;
@@ -1268,16 +1269,19 @@ public class SignQuizService {
                                                         "Question has no correct choice: " + question.getId()));
 
                         Long submittedChoiceId = submittedMap.get(question.getId());
-                        boolean wasTimeout = false;
-                        SignChoice selectedChoice = question.getDeliverableChoices().stream()
-                                        .filter(choice -> choice.getId().equals(submittedChoiceId))
-                                        .findFirst()
-                                        .orElseThrow(() -> new ResponseStatusException(
-                                                        HttpStatus.BAD_REQUEST,
-                                                        "Choice " + submittedChoiceId
-                                                                        + " does not belong to question "
-                                                                        + question.getId()));
-                        answeredCount++;
+                        boolean wasTimeout = submittedChoiceId == null;
+                        SignChoice selectedChoice = null;
+                        if (!wasTimeout) {
+                                selectedChoice = question.getDeliverableChoices().stream()
+                                                .filter(choice -> choice.getId().equals(submittedChoiceId))
+                                                .findFirst()
+                                                .orElseThrow(() -> new ResponseStatusException(
+                                                                HttpStatus.BAD_REQUEST,
+                                                                "Choice " + submittedChoiceId
+                                                                                + " does not belong to question "
+                                                                                + question.getId()));
+                                answeredCount++;
+                        }
 
                         boolean isCorrect = !wasTimeout && selectedChoice != null
                                         && Boolean.TRUE.equals(selectedChoice.getIsCorrect());

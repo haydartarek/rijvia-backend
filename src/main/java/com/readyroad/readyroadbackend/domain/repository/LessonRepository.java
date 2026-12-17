@@ -1,6 +1,8 @@
 package com.readyroad.readyroadbackend.domain.repository;
 
 import com.readyroad.readyroadbackend.domain.entity.Lesson;
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -15,6 +17,10 @@ public interface LessonRepository extends JpaRepository<Lesson, Long> {
     List<Lesson> findAllByIsActiveTrueOrderByDisplayOrderAsc();
 
     Optional<Lesson> findByLessonCode(String lessonCode);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT l FROM Lesson l WHERE l.id = :id")
+    Optional<Lesson> findByIdForUpdate(@Param("id") Long id);
 
     boolean existsByLessonCode(String lessonCode);
 

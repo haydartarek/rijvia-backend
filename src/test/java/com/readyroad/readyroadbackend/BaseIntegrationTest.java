@@ -11,21 +11,29 @@ import com.readyroad.readyroadbackend.domain.repository.ExamSimulationAnswerRepo
 import com.readyroad.readyroadbackend.domain.repository.ExamSimulationRepository;
 import com.readyroad.readyroadbackend.domain.repository.QuizQuestionRepository;
 import com.readyroad.readyroadbackend.domain.repository.UserRepository;
+import com.readyroad.readyroadbackend.testsupport.PostgresTestDatabase;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 
+import javax.sql.DataSource;
+import java.sql.Connection;
+import java.sql.SQLException;
 import java.util.ArrayList;
+import org.springframework.test.context.ContextConfiguration;
+
+import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Base class for all integration tests.
- * Ensures the H2 database contains the published-question fixture required by
+ * Ensures the test database contains the published-question fixture required by
  * exam integration tests.
  */
 @SpringBootTest
 @ActiveProfiles("test")
+@ContextConfiguration(initializers = PostgresTestDatabase.class)
 @Slf4j
 public abstract class BaseIntegrationTest {
 
@@ -46,8 +54,17 @@ public abstract class BaseIntegrationTest {
 
     private static final Object SEED_LOCK = new Object();
 
+    @Autowired
+    private DataSource dataSource;
+
     @BeforeEach
-    public void ensureTestDataSeeded() {
+    public void ensureTestDataSeeded() throws SQLException {
+        // The deleteAll() calls below must only ever reach a disposable database.
+        try (Connection connection = dataSource.getConnection()) {
+            assertThat(connection.getMetaData().getURL())
+                    .matches("jdbc:postgresql://[^/]+/" + PostgresTestDatabase.DATABASE_PREFIX + ".*");
+        }
+
         // ✅ ONLY clean up exams - KEEP questions
         if (examSimulationAnswerRepository != null) {
             examSimulationAnswerRepository.deleteAll();
@@ -83,7 +100,7 @@ public abstract class BaseIntegrationTest {
                 return;
             }
 
-            log.info("🌱 Seeding H2 database with 200 published questions...");
+            log.info("🌱 Seeding the test database with 200 published questions...");
 
             // Create or reuse categories
             Category signs = getOrCreateCategory("SIGNS", "Traffic Signs");

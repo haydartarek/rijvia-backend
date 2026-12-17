@@ -19,6 +19,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.regex.Pattern;
+import com.readyroad.readyroadbackend.testsupport.PostgresTestDatabase;
+import org.springframework.test.context.ContextConfiguration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -32,11 +34,12 @@ import static org.assertj.core.api.Assertions.assertThat;
  * </p>
  *
  * <p>
- * Seeds its own A1a data into H2 to mirror what V86 does in production.
+ * Seeds its own A1a data into the test database to mirror what V86 does in production.
  * </p>
  */
 @SpringBootTest
 @ActiveProfiles("test")
+@ContextConfiguration(initializers = PostgresTestDatabase.class)
 @Transactional
 @DisplayName("Feature: Traffic Sign A1a Data Integrity Regression Guard")
 class TrafficSignA1aRegressionTest {
@@ -229,6 +232,7 @@ class TrafficSignA1aRegressionTest {
         void a1b_database_pollution_is_repaired_before_api_read() {
             RoadSignRepository.findBySignCode("A1b")
                     .ifPresent(RoadSignRepository::delete);
+            RoadSignRepository.flush(); // Hibernate would otherwise insert before deleting
 
             RoadSign pollutedA1b = new RoadSign();
             pollutedA1b.setSignCode("A1b");

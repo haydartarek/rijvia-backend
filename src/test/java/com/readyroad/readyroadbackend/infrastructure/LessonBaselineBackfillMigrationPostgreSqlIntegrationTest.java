@@ -18,7 +18,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 class LessonBaselineBackfillMigrationPostgreSqlIntegrationTest {
 
     @Container
-    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine");
+    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17.6-alpine");
 
     @Test
     void backfillsOnlyLessonsWithoutAVersionAndLeavesExistingHistoryUntouched() throws Exception {

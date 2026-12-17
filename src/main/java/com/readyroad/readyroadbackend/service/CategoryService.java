@@ -101,11 +101,29 @@ public class CategoryService {
         return categoryMapper.toResponse(category, signCount);
     }
 
+    /** Counting needs every active sign, so the result is reused for a minute. */
+    private static final long COUNTS_TTL_NANOS = 60_000_000_000L;
+    private final Object countsLock = new Object();
+    private java.util.function.LongSupplier nanoClock = System::nanoTime;
+    private Map<SignCategory, Long> cachedCounts;
+    private long cachedCountsAtNanos;
+
+    void useClock(java.util.function.LongSupplier clock) {
+        this.nanoClock = clock;
+    }
+
     private Map<SignCategory, Long> getPublicSignCountsByEnum() {
-        return roadSignRepository.findAllByIsActiveTrue()
-                .stream()
-                .filter(canonicalSignCatalogService::isPubliclyAllowed)
-                .collect(Collectors.groupingBy(RoadSign::getCategory, Collectors.counting()));
+        synchronized (countsLock) {
+            long now = nanoClock.getAsLong();
+            if (cachedCounts == null || now - cachedCountsAtNanos >= COUNTS_TTL_NANOS) {
+                cachedCounts = roadSignRepository.findAllByIsActiveTrue()
+                        .stream()
+                        .filter(canonicalSignCatalogService::isPubliclyAllowed)
+                        .collect(Collectors.groupingBy(RoadSign::getCategory, Collectors.counting()));
+                cachedCountsAtNanos = now;
+            }
+            return cachedCounts;
+        }
     }
 }
 

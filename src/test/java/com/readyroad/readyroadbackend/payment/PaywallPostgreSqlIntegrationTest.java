@@ -36,8 +36,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.server.ResponseStatusException;
-import org.testcontainers.junit.jupiter.*;
-import org.testcontainers.postgresql.PostgreSQLContainer;
+import com.readyroad.readyroadbackend.testsupport.PostgresTestDatabase;
+import org.springframework.test.annotation.DirtiesContext;
 
 @SpringBootTest(classes = PaywallPostgreSqlIntegrationTest.Config.class, webEnvironment = SpringBootTest.WebEnvironment.NONE)
 @ActiveProfiles("postgresql")
@@ -45,33 +45,30 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
         "rijvia.payments.enabled=true",
         "STRIPE_SECRET_KEY=sk_test_offline_fixture_not_a_real_key",
         "STRIPE_WEBHOOK_SECRET=whsec_offline_fixture_not_a_real_secret",
-        "STRIPE_PRICE_ID_3_DAYS=price_offline_3_days",
         "STRIPE_PRICE_ID_1_WEEK=price_offline_1_week",
         "STRIPE_PRICE_ID_2_WEEKS=price_offline_2_weeks",
         "STRIPE_PRICE_ID_4_WEEKS=price_offline_4_weeks",
         "APP_BASE_URL=http://localhost:3000"
 })
-@Testcontainers
+@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 class PaywallPostgreSqlIntegrationTest {
-    @Container static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17.6-alpine");
     static final Instant NOW = Instant.parse("2026-03-28T12:00:00Z");
 
     @DynamicPropertySource
     static void database(DynamicPropertyRegistry registry) {
-        registry.add("spring.datasource.url", PaywallPostgreSqlIntegrationTest::jdbcUrl);
-        registry.add("spring.datasource.username", POSTGRES::getUsername);
-        registry.add("spring.datasource.password", POSTGRES::getPassword);
-        registry.add("spring.flyway.url", PaywallPostgreSqlIntegrationTest::jdbcUrl);
-        registry.add("spring.flyway.user", POSTGRES::getUsername);
-        registry.add("spring.flyway.password", POSTGRES::getPassword);
+        // The shared container outlives this context; each context gets its own database.
+        var postgres = PostgresTestDatabase.container();
+        String url = PostgresTestDatabase.createDatabase();
+        String databaseUrl = url + (url.contains("?") ? "&" : "?") + "currentSchema=readyroad";
+        registry.add("spring.datasource.url", () -> databaseUrl);
+        registry.add("spring.datasource.username", postgres::getUsername);
+        registry.add("spring.datasource.password", postgres::getPassword);
+        registry.add("spring.flyway.url", () -> databaseUrl);
+        registry.add("spring.flyway.user", postgres::getUsername);
+        registry.add("spring.flyway.password", postgres::getPassword);
         registry.add("spring.flyway.default-schema", () -> "readyroad");
         registry.add("spring.flyway.schemas", () -> "readyroad");
         registry.add("spring.jpa.properties.hibernate.default_schema", () -> "readyroad");
-    }
-
-    private static String jdbcUrl() {
-        String url = POSTGRES.getJdbcUrl();
-        return url + (url.contains("?") ? "&" : "?") + "currentSchema=readyroad";
     }
 
     @Configuration(proxyBeanMethods = false)
@@ -126,22 +123,6 @@ class PaywallPostgreSqlIntegrationTest {
     }
 
     private Purchase purchase(PaymentPlan plan) {
-        if (plan == PaymentPlan.RIJVIA_3_DAYS) {
-            Purchase historical = new Purchase();
-            historical.setId(UUID.randomUUID());
-            historical.setUserId(user.getId());
-            historical.setPlan(plan);
-            historical.setClientRequestId(UUID.randomUUID().toString());
-            historical.setStatus(PurchaseStatus.PENDING);
-            historical.setCheckoutLocale("ar");
-            historical.setCreatedAt(NOW);
-            historical.setUpdatedAt(NOW);
-            Session checkoutSession = session(historical);
-            historical.setCheckoutSessionId(checkoutSession.getId());
-            historical.setCheckoutUrl(checkoutSession.getUrl());
-            historical.setCheckoutExpiresAt(Instant.ofEpochSecond(checkoutSession.getExpiresAt()));
-            return purchases.saveAndFlush(historical);
-        }
         var result = checkout.checkout(user.getId(), plan, UUID.randomUUID().toString(), "ar");
         return purchases.findById(result.purchaseId()).orElseThrow();
     }
@@ -163,7 +144,7 @@ class PaywallPostgreSqlIntegrationTest {
     }
 
     @Test void completedUnpaidRemainsPendingWithoutEntitlement() {
-        Purchase purchase = purchase(PaymentPlan.RIJVIA_3_DAYS);
+        Purchase purchase = purchase(PaymentPlan.RIJVIA_2_WEEKS);
         webhooks.process(event(purchase, "completed", false));
         assertThat(status(purchase)).isEqualTo(PurchaseStatus.PENDING);
         assertThat(entitlements.existsById(user.getId())).isFalse();
@@ -171,12 +152,12 @@ class PaywallPostgreSqlIntegrationTest {
     }
 
     @Test void delayedSuccessAndDifferentSuccessEventsActivateOnlyOnce() {
-        Purchase purchase = purchase(PaymentPlan.RIJVIA_3_DAYS);
+        Purchase purchase = purchase(PaymentPlan.RIJVIA_2_WEEKS);
         webhooks.process(event(purchase, "completed", false));
         webhooks.process(event(purchase, "async_payment_succeeded", true));
         webhooks.process(event(purchase, "completed", true));
         assertThat(status(purchase)).isEqualTo(PurchaseStatus.PAID);
-        assertThat(expiry()).isEqualTo(NOW.plus(3, ChronoUnit.DAYS));
+        assertThat(expiry()).isEqualTo(NOW.plus(14, ChronoUnit.DAYS));
     }
 
     @ParameterizedTest @ValueSource(strings = {"async_payment_failed", "expired"})
@@ -206,27 +187,11 @@ class PaywallPostgreSqlIntegrationTest {
     }
 
     @Test void ignoresPaymentIntentFailureRatherThanTerminatingCheckout() {
-        Purchase purchase = purchase(PaymentPlan.RIJVIA_3_DAYS);
+        Purchase purchase = purchase(PaymentPlan.RIJVIA_2_WEEKS);
         webhooks.process(new StripeWebhookService.CheckoutEvent("evt_ignored", "payment_intent.payment_failed", null, null, false,
                 null, null, null));
         assertThat(events.findById("evt_ignored").orElseThrow().getStatus()).isEqualTo(StripeWebhookEvent.Status.IGNORED);
         assertThat(status(purchase)).isEqualTo(PurchaseStatus.PENDING);
-    }
-
-    @Test void newThreeDayCheckoutIsRejectedWithoutCreatingPurchase() throws Exception {
-        String requestId = UUID.randomUUID().toString();
-        assertThatThrownBy(() -> checkout.checkout(user.getId(), PaymentPlan.RIJVIA_3_DAYS, requestId, "ar"))
-                .isInstanceOfSatisfying(ResponseStatusException.class, ex -> assertThat(ex.getStatusCode().value()).isEqualTo(410));
-        assertThat(purchases.findByClientRequestId(requestId)).isEmpty();
-        verify(stripe, never()).create(any());
-    }
-
-    @Test void existingThreeDayCheckoutCanStillBeResumed() throws Exception {
-        Purchase historical = purchase(PaymentPlan.RIJVIA_3_DAYS);
-        var result = checkout.checkout(user.getId(), PaymentPlan.RIJVIA_3_DAYS, historical.getClientRequestId(), "fr");
-        assertThat(result.purchaseId()).isEqualTo(historical.getId());
-        assertThat(result.checkoutUrl()).isEqualTo(historical.getCheckoutUrl());
-        verify(stripe, never()).create(any());
     }
 
     @Test void twoWeekPurchaseActivatesExactlyFourteenDaysOnce() {
@@ -360,7 +325,7 @@ class PaywallPostgreSqlIntegrationTest {
     }
 
     @Test void concurrentFirstEntitlementsSerializeOnUserAndApplyBothExtensions() throws Exception {
-        Purchase first = purchase(PaymentPlan.RIJVIA_3_DAYS);
+        Purchase first = purchase(PaymentPlan.RIJVIA_2_WEEKS);
         Purchase second = purchase(PaymentPlan.RIJVIA_1_WEEK);
         CountDownLatch start = new CountDownLatch(1);
         try (var executor = Executors.newFixedThreadPool(2)) {
@@ -371,7 +336,7 @@ class PaywallPostgreSqlIntegrationTest {
             for (var task : tasks) assertThat(task.get(15, TimeUnit.SECONDS)).isTrue();
         }
         assertThat(entitlements.count()).isOne();
-        assertThat(expiry()).isEqualTo(NOW.plus(10, ChronoUnit.DAYS));
+        assertThat(expiry()).isEqualTo(NOW.plus(21, ChronoUnit.DAYS));
         assertThat(status(first)).isEqualTo(PurchaseStatus.PAID);
         assertThat(status(second)).isEqualTo(PurchaseStatus.PAID);
     }
@@ -382,8 +347,8 @@ class PaywallPostgreSqlIntegrationTest {
         existing.setExpiresAt(NOW.plus(2, ChronoUnit.DAYS));
         existing.setStatus(EntitlementStatus.ACTIVE);
         entitlements.saveAndFlush(existing);
-        webhooks.process(event(purchase(PaymentPlan.RIJVIA_3_DAYS), "completed", true));
-        assertThat(expiry()).isEqualTo(NOW.plus(5, ChronoUnit.DAYS));
+        webhooks.process(event(purchase(PaymentPlan.RIJVIA_2_WEEKS), "completed", true));
+        assertThat(expiry()).isEqualTo(NOW.plus(16, ChronoUnit.DAYS));
         existing = entitlements.findById(user.getId()).orElseThrow();
         existing.setExpiresAt(NOW.minus(1, ChronoUnit.DAYS));
         existing.setStatus(EntitlementStatus.EXPIRED);
@@ -393,7 +358,7 @@ class PaywallPostgreSqlIntegrationTest {
     }
 
     @Test void failedBusinessMutationRollsBackEventAndEntitlementSoStripeCanRetry() {
-        Purchase first = purchase(PaymentPlan.RIJVIA_3_DAYS);
+        Purchase first = purchase(PaymentPlan.RIJVIA_2_WEEKS);
         webhooks.process(event(first, "completed", true));
         Purchase second = purchase(PaymentPlan.RIJVIA_1_WEEK);
         var bad = new StripeWebhookService.CheckoutEvent("evt_conflict", "checkout.session.completed",
@@ -402,15 +367,15 @@ class PaywallPostgreSqlIntegrationTest {
         assertThatThrownBy(() -> webhooks.process(bad)).isInstanceOf(RuntimeException.class);
         assertThat(events.existsById(bad.id())).isFalse();
         assertThat(status(second)).isEqualTo(PurchaseStatus.PENDING);
-        assertThat(expiry()).isEqualTo(NOW.plus(3, ChronoUnit.DAYS));
+        assertThat(expiry()).isEqualTo(NOW.plus(14, ChronoUnit.DAYS));
         webhooks.process(new StripeWebhookService.CheckoutEvent(bad.id(), bad.type(), bad.sessionId(), "pi_fixed", true,
                 bad.purchaseId(), bad.userId(), bad.plan()));
-        assertThat(expiry()).isEqualTo(NOW.plus(10, ChronoUnit.DAYS));
+        assertThat(expiry()).isEqualTo(NOW.plus(21, ChronoUnit.DAYS));
     }
 
     @Test void missingSessionRollsBackEventForLaterRetry() {
         var event = new StripeWebhookService.CheckoutEvent("evt_early", "checkout.session.completed", "cs_not_committed", null, true,
-                UUID.randomUUID().toString(), user.getId().toString(), PaymentPlan.RIJVIA_3_DAYS.name());
+                UUID.randomUUID().toString(), user.getId().toString(), PaymentPlan.RIJVIA_2_WEEKS.name());
         assertThatThrownBy(() -> webhooks.process(event)).isInstanceOf(ResponseStatusException.class);
         assertThat(events.existsById(event.id())).isFalse();
     }
@@ -433,7 +398,7 @@ class PaywallPostgreSqlIntegrationTest {
         metadata.addProperty(field, switch (field) {
             case "purchase_id" -> UUID.randomUUID().toString();
             case "user_id" -> newUser().getId().toString();
-            case "plan" -> PaymentPlan.RIJVIA_3_DAYS.name();
+            case "plan" -> PaymentPlan.RIJVIA_2_WEEKS.name();
             default -> throw new IllegalArgumentException(field);
         });
         JsonObject session = new JsonObject();
@@ -479,7 +444,7 @@ class PaywallPostgreSqlIntegrationTest {
 
     @ParameterizedTest @ValueSource(strings = {"PAID", "REFUNDED"})
     void terminalPurchaseStillRejectsMismatchedOwnershipWithoutClaimingEvent(String status) {
-        Purchase purchase = purchase(PaymentPlan.RIJVIA_3_DAYS);
+        Purchase purchase = purchase(PaymentPlan.RIJVIA_2_WEEKS);
         purchase.setStatus(PurchaseStatus.valueOf(status));
         purchases.saveAndFlush(purchase);
         var valid = event(purchase, "completed", true);
@@ -493,7 +458,7 @@ class PaywallPostgreSqlIntegrationTest {
     }
 
     @Test void refundedRemainsReservedWithoutAnyTransitions() {
-        Purchase purchase = purchase(PaymentPlan.RIJVIA_3_DAYS);
+        Purchase purchase = purchase(PaymentPlan.RIJVIA_2_WEEKS);
         purchase.setStatus(PurchaseStatus.REFUNDED);
         purchases.saveAndFlush(purchase);
         webhooks.process(event(purchase, "completed", true));

@@ -9,13 +9,12 @@ import com.readyroad.readyroadbackend.domain.enums.SignDifficulty;
 import com.readyroad.readyroadbackend.domain.enums.SignQuestionType;
 import com.readyroad.readyroadbackend.domain.repository.*;
 import com.readyroad.readyroadbackend.dto.RoadSignDetailDto;
+import com.readyroad.readyroadbackend.dto.RoadSignQuestionListDto;
 import com.readyroad.readyroadbackend.dto.RoadSignSummaryDto;
 import com.readyroad.readyroadbackend.dto.SignImportResultDto;
 import com.readyroad.readyroadbackend.storage.MediaUrlResolver;
-import com.readyroad.readyroadbackend.util.DrivingTextSanitizer;
 import com.readyroad.readyroadbackend.util.ImportedTextSanitizer;
 import com.readyroad.readyroadbackend.util.PlaceholderDetector;
-import com.readyroad.readyroadbackend.util.RouteCodeNormalizer;
 import com.readyroad.readyroadbackend.util.SignQuestionTextSanitizer;
 import com.readyroad.readyroadbackend.util.TextNormalizer;
 import org.slf4j.Logger;
@@ -834,6 +833,18 @@ public class SignQuizImportService {
     }
 
     /**
+     * Every active sign with its active questions (text only, no answer choices),
+     * loaded in one query. Backs the admin question list so the browser does not
+     * need one request per sign.
+     */
+    @Transactional(readOnly = true)
+    public List<RoadSignQuestionListDto> getAllActiveSignQuestions() {
+        return roadSignRepo.findAllActiveWithQuestions().stream()
+                .map(sign -> RoadSignQuestionListDto.from(sign, roadSignReferenceTextResolver, mediaUrlResolver))
+                .toList();
+    }
+
+    /**
      * Returns the full detail of a road sign (including questions + choices)
      * as a DTO, or empty if the sign code is not found.
      * Lazy collections are initialized inside this transaction.
@@ -1130,10 +1141,6 @@ public class SignQuizImportService {
             }
         }
         return "";
-    }
-
-    private String normalizeRouteKey(String value) {
-        return RouteCodeNormalizer.normalize(value);
     }
 
     private int canonicalizeAndDeactivateStaleSigns() {

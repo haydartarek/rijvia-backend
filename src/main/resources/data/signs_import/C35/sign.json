@@ -12,24 +12,24 @@
       "exceptions": []
     },
     "EN": {
-      "name": "From the sign up to and including the next intersection, prohibited to overtake on the left a combination of vehicles or a vehicle with more than two wheels",
-      "summary": "This sign indicates that from the sign up to and including the next intersection, it is prohibited to overtake on the left a combination of vehicles or a vehicle with more than two wheels.",
-      "description": "Indicates that from the sign up to and including the next intersection, it is prohibited to overtake on the left a combination of vehicles or a vehicle with more than two wheels.",
-      "driver_guidance": "From the sign up to and including the next junction, you may not overtake on the left a combination of vehicles or a vehicle with more than two wheels.",
+      "name": "From the sign up to and including the next intersection, prohibited to overtake on the left an animal-drawn vehicle or a vehicle with more than two wheels",
+      "summary": "This sign indicates that from the sign up to and including the next intersection, it is prohibited to overtake on the left an animal-drawn vehicle or a vehicle with more than two wheels.",
+      "description": "Indicates that from the sign up to and including the next intersection, it is prohibited to overtake on the left an animal-drawn vehicle or a vehicle with more than two wheels.",
+      "driver_guidance": "From the sign up to and including the next junction, you may not overtake on the left an animal-drawn vehicle or a vehicle with more than two wheels.",
       "exceptions": []
     },
     "FR": {
       "name": "À partir du signal jusqu’au prochain carrefour inclus, interdiction de dépasser par la gauche un attelage ou un véhicule à plus de deux roues",
       "summary": "Ce panneau indique qu’à partir du signal jusqu’au prochain carrefour inclus, il est interdit de dépasser par la gauche un attelage ou un véhicule à plus de deux roues.",
       "description": "Indique qu’à partir du signal jusqu’au prochain carrefour inclus, il est interdit de dépasser par la gauche un attelage ou un véhicule à plus de deux roues.",
-      "driver_guidance": "Du panneau jusqu’au prochain carrefour inclus, vous ne pouvez pas dépasser par la gauche un train de véhicules ou un véhicule à plus de deux roues.",
+      "driver_guidance": "Du panneau jusqu’au prochain carrefour inclus, vous ne pouvez pas dépasser par la gauche un attelage ou un véhicule à plus de deux roues.",
       "exceptions": []
     },
     "AR": {
-      "name": "ابتداءً من الإشارة وحتى التقاطع التالي شاملًا، ممنوع تجاوز قافلة أو مركبة لها أكثر من عجلتين من الجهة اليسرى",
-      "summary": "تدل هذه العلامة على أنه ابتداءً من العلامة وحتى التقاطع التالي شاملًا، يُمنع تجاوز قافلة أو مركبة لها أكثر من عجلتين من الجهة اليسرى.",
-      "description": "تشير إلى أنه ابتداءً من الإشارة وحتى التقاطع التالي شاملًا، يُمنع تجاوز قافلة أو مركبة لها أكثر من عجلتين من الجهة اليسرى.",
-      "driver_guidance": "من العلامة وحتى التقاطع التالي مشمولاً، لا يجوز لك تجاوز مجموعة مركبات أو مركبة بأكثر من عجلتين من الجهة اليسرى.",
+      "name": "ابتداءً من الإشارة وحتى التقاطع التالي شاملًا، ممنوع تجاوز عربة تجرها دواب أو مركبة لها أكثر من عجلتين من الجهة اليسرى",
+      "summary": "تدل هذه العلامة على أنه ابتداءً من العلامة وحتى التقاطع التالي شاملًا، يُمنع تجاوز عربة تجرها دواب أو مركبة لها أكثر من عجلتين من الجهة اليسرى.",
+      "description": "تشير إلى أنه ابتداءً من الإشارة وحتى التقاطع التالي شاملًا، يُمنع تجاوز عربة تجرها دواب أو مركبة لها أكثر من عجلتين من الجهة اليسرى.",
+      "driver_guidance": "من العلامة وحتى التقاطع التالي مشمولاً، لا يجوز لك تجاوز عربة تجرها دواب أو مركبة بأكثر من عجلتين من الجهة اليسرى.",
       "exceptions": []
     }
   }

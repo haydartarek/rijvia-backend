@@ -42,8 +42,6 @@ class PaymentConfigurationTest {
                 assertThat(settings.priceId(plan, locale, CUTOVER.plusSeconds(1))).isEqualTo(expected);
             }
         }
-        assertThat(settings.usesLocalizedPrices(PaymentPlan.RIJVIA_3_DAYS, CUTOVER)).isFalse();
-        assertThat(settings.priceId(PaymentPlan.RIJVIA_3_DAYS, "ar", CUTOVER)).isEqualTo(settings.priceId(PaymentPlan.RIJVIA_3_DAYS));
     }
 
     @Test void rejectsEachMissingLocalizedPrice() {
@@ -65,13 +63,13 @@ class PaymentConfigurationTest {
 
     private MockEnvironment environment() {
         MockEnvironment env = new MockEnvironment();
-        for (String name : List.of("STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "STRIPE_PRICE_ID_3_DAYS",
+        for (String name : List.of("STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET",
                 "STRIPE_PRICE_ID_1_WEEK", "STRIPE_PRICE_ID_2_WEEKS", "STRIPE_PRICE_ID_4_WEEKS")) env.setProperty(name, "offline-fixture");
         env.setProperty("APP_BASE_URL", "http://localhost:3000");
         return env;
     }
     @ParameterizedTest
-    @ValueSource(strings = {"STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "STRIPE_PRICE_ID_3_DAYS",
+    @ValueSource(strings = {"STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET",
             "STRIPE_PRICE_ID_1_WEEK", "STRIPE_PRICE_ID_2_WEEKS", "STRIPE_PRICE_ID_4_WEEKS", "APP_BASE_URL"})
     void failsClearlyForEachMissingVariable(String name) {
         MockEnvironment env = environment();

@@ -15,7 +15,7 @@ import java.util.ArrayList;
 /**
  * Test Data Seeder Configuration
  *
- * Seeds H2 database with eligible exam questions for integration tests.
+ * Seeds the test database with eligible exam questions for integration tests.
  *
  * Eligibility criteria:
  * - status = PUBLISHED

@@ -137,6 +137,9 @@ class AdminLessonServiceRegressionTest {
                 .thenReturn(
                         Optional.of(lesson));
 
+        when(lessonRepository.findByIdForUpdate(1L))
+                .thenReturn(Optional.of(lesson));
+
         when(
                 draftRepository
                         .findById(1L))
@@ -209,6 +212,7 @@ class AdminLessonServiceRegressionTest {
 
     @Test
     void saveDraftRejectsImageAssetOutsideActiveLessonScope() {
+        prepareLegacyEditablePage();
 
         Map<String, Object> document =
                 validDocument(99L);
@@ -251,6 +255,7 @@ class AdminLessonServiceRegressionTest {
 
     @Test
     void saveDraftAcceptsActiveImageAssetBelongingToLesson() {
+        prepareLegacyEditablePage();
 
         LessonMediaAsset asset =
                 mock(LessonMediaAsset.class);
@@ -464,6 +469,35 @@ class AdminLessonServiceRegressionTest {
         verify(mediaRepository).delete(asset);
     }
 
+    private void prepareLegacyEditablePage() {
+        LessonPage page = new LessonPage();
+        org.springframework.test.util.ReflectionTestUtils.setField(page, "id", 11L);
+        page.setPageNumber(1);
+        page.setTitleAr("Page AR");
+        page.setTitleNl("Page NL");
+        page.setTitleFr("Page FR");
+        page.setTitleEn("Page EN");
+        page.setContentAr("");
+        page.setContentNl("");
+        page.setContentFr("");
+        page.setContentEn("Content");
+        when(lesson.getPages()).thenReturn(List.of(page));
+        when(lesson.getDescriptionAr()).thenReturn("");
+        when(lesson.getDescriptionNl()).thenReturn("");
+        when(lesson.getDescriptionFr()).thenReturn("");
+        when(lesson.getDescriptionEn()).thenReturn("Description");
+        when(lesson.getIcon()).thenReturn("");
+        when(lesson.getDisplayOrder()).thenReturn(1);
+        when(lesson.getEstimatedMinutes()).thenReturn(10);
+        when(draft.getBaseVersionNumber()).thenReturn(2);
+
+        LessonVersion latest = mock(LessonVersion.class);
+        when(latest.getVersionNumber()).thenReturn(2);
+        when(latest.getDocument()).thenReturn(objectMapper.valueToTree(validDocument(null)));
+        when(versionRepository.findTopByLesson_IdOrderByVersionNumberDesc(1L))
+                .thenReturn(Optional.of(latest));
+    }
+
     private Map<String, Object> validDocument(
             Long imageAssetId) {
 
@@ -529,11 +563,7 @@ class AdminLessonServiceRegressionTest {
                         "fr", "",
                         "en", "Content"));
 
-        if (imageAssetId != null) {
-            page.put(
-                    "imageAssetId",
-                    imageAssetId);
-        }
+        page.put("imageAssetId", imageAssetId);
 
         Map<String, Object> seo =
                 new LinkedHashMap<>();

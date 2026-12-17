@@ -26,6 +26,8 @@ import org.springframework.web.context.WebApplicationContext;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.readyroad.readyroadbackend.testsupport.PostgresTestDatabase;
+import org.springframework.test.context.ContextConfiguration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
@@ -48,6 +50,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @SpringBootTest
 @ActiveProfiles("test")
+@ContextConfiguration(initializers = PostgresTestDatabase.class)
 @TestPropertySource(properties = "spring.security.mode=dev")
 @Transactional
 @DisplayName("Phase 6: Belgian Invariants Runtime - BDD Tests")
@@ -124,9 +127,11 @@ public class Phase6BelgianInvariantsRuntimeBDDTest {
                 testCategory = categoryRepository.save(testCategory);
 
                 // Create test traffic sign
+                String signCode = "TEST-" + java.util.UUID.randomUUID().toString().substring(0, 8);
                 testSign = new RoadSign();
-                testSign.setSignCode("B1");
-                testSign.setNormalizedSignCode("B1");
+                testSign.setSignCode(signCode);
+                testSign.setImagePath("/images/signs/test.png");
+                testSign.setNormalizedSignCode(signCode);
                 testSign.setNameEn("Priority Sign");
                 testSign.setNameAr("إشارة الأولوية");
                 testSign.setNameNl("Voorrangsbord");

@@ -7,6 +7,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -18,6 +19,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Service
 @Slf4j
 public class LearningNotificationWorker {
+    private static final long SHUTDOWN_GRACE_SECONDS = 30;
+    private static final long SHUTDOWN_FORCE_SECONDS = 5;
     private final JdbcTemplate jdbc;
     private final NotificationRepository notifications;
     private final LearningNotificationTransport transport;
@@ -52,20 +55,46 @@ public class LearningNotificationWorker {
 
     @jakarta.annotation.PreDestroy
     public void stop() {
-        deliveryExecutor.shutdownNow();
+        // Stop accepting work, but allow the current queue item to finish first.
+        deliveryExecutor.shutdown();
+        try {
+            if (!deliveryExecutor.awaitTermination(SHUTDOWN_GRACE_SECONDS, TimeUnit.SECONDS)) {
+                deliveryExecutor.shutdownNow();
+                if (!deliveryExecutor.awaitTermination(SHUTDOWN_FORCE_SECONDS, TimeUnit.SECONDS)) {
+                    log.warn("Learning notification executor did not terminate within shutdown budget");
+                }
+            }
+        } catch (InterruptedException interrupted) {
+            deliveryExecutor.shutdownNow();
+            Thread.currentThread().interrupt();
+        }
     }
 
-    private void processQueue() {
+    private boolean stopping() {
+        return deliveryExecutor.isShutdown() || Thread.currentThread().isInterrupted();
+    }
+
+    void processQueue() {
+        if (stopping()) return;
         List<UUID> events = jdbc.query("""
                 SELECT id FROM learning_notification_outbox WHERE notification_id IS NULL
                 AND next_attempt_at <= CURRENT_TIMESTAMP ORDER BY next_attempt_at, id LIMIT 20
                 """, (rs, row) -> rs.getObject(1, UUID.class));
-        for (UUID id : events) materialize(id);
+        for (UUID id : events) {
+            if (stopping()) return;
+            materialize(id);
+        }
+        if (stopping()) return;
+        // A channel that is not configured is left PENDING and untouched until it is.
         List<Long> deliveries = jdbc.query("""
                 SELECT id FROM learning_notification_deliveries WHERE status = 'PENDING'
+                AND ((channel = 'EMAIL' AND ?) OR (channel = 'PUSH' AND ?))
                 AND next_attempt_at <= CURRENT_TIMESTAMP ORDER BY next_attempt_at, id LIMIT 20
-                """, (rs, row) -> rs.getLong(1));
-        for (Long id : deliveries) deliver(id);
+                """, (rs, row) -> rs.getLong(1), transport.emailAvailable(), transport.pushAvailable());
+        for (Long id : deliveries) {
+            if (stopping()) return;
+            deliver(id);
+        }
     }
 
     void materialize(UUID id) {

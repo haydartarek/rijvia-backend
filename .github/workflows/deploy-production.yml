@@ -70,7 +70,7 @@ jobs:
           else
             backend_ref="$TRIGGER_SHA"
             frontend_ref="$(latest_successful_sha \
-              haydartarek/readyroad_front_end web-ci.yml)"
+              haydartarek/rijvia-web web-ci.yml)"
           fi
 
           [[ "$backend_ref" =~ ^[0-9a-f]{40}$ ]]
@@ -91,10 +91,10 @@ jobs:
                 | jq --exit-status --raw-output \
                   '.commit.message | split("\n") | map(select(startswith("Release-Pair:"))) | if length > 1 then error("Multiple release pairs") else .[0] // "" end'
             }
-            verify_ci haydartarek/readyroad backend-ci.yml "$backend_ref"
-            verify_ci haydartarek/readyroad_front_end web-ci.yml "$frontend_ref"
-            backend_pair="$(release_pair haydartarek/readyroad "$backend_ref")"
-            frontend_pair="$(release_pair haydartarek/readyroad_front_end "$frontend_ref")"
+            verify_ci haydartarek/rijvia-backend backend-ci.yml "$backend_ref"
+            verify_ci haydartarek/rijvia-web web-ci.yml "$frontend_ref"
+            backend_pair="$(release_pair haydartarek/rijvia-backend "$backend_ref")"
+            frontend_pair="$(release_pair haydartarek/rijvia-web "$frontend_ref")"
             [[ "$backend_pair" == "$frontend_pair" ]] || {
               echo "Backend and Frontend release pairs do not match" >&2
               exit 1

@@ -98,14 +98,17 @@ public class EmailService {
         return separator > 0 ? code.substring(0, separator) : code;
     }
 
-    String buildResetLink(String token, String language) {
-        String baseUrl = frontendUrl.endsWith("/")
+    private String baseUrl() {
+        return frontendUrl.endsWith("/")
                 ? frontendUrl.substring(0, frontendUrl.length() - 1)
                 : frontendUrl;
+    }
+
+    String buildResetLink(String token, String language) {
         String lang = normalizeLanguage(language);
         // English is served without a language prefix; the other languages use /nl, /fr, /ar.
         String path = DEFAULT_LANGUAGE.equals(lang) ? "/reset-password" : "/" + lang + "/reset-password";
-        return UriComponentsBuilder.fromUriString(baseUrl)
+        return UriComponentsBuilder.fromUriString(baseUrl())
                 .path(path)
                 .queryParam("token", token)
                 .build()
@@ -194,6 +197,7 @@ public class EmailService {
                 .replace("{{align}}", align)
                 .replace("{{navy}}", BRAND_NAVY)
                 .replace("{{orange}}", BRAND_ORANGE)
+                .replace("{{logo}}", HtmlUtils.htmlEscape(baseUrl() + "/images/logo-dark.png"))
                 .replace("{{heading}}", copy.heading())
                 .replace("{{greeting}}", copy.greeting())
                 .replace("{{name}}", safeName)
@@ -222,8 +226,7 @@ public class EmailService {
                     <!-- Header -->
                     <tr>
                       <td style="background:{{navy}};padding:32px;text-align:center;">
-                        <div style="display:inline-block;width:56px;height:56px;background:rgba(255,255,255,.15);border-radius:14px;line-height:56px;font-size:28px;font-weight:900;color:#fff;">R</div>
-                        <p style="margin:12px 0 0;color:#fff;font-size:20px;font-weight:700;">RijVia</p>
+                        <img src="{{logo}}" width="180" height="60" alt="RijVia" style="display:inline-block;border:0;color:#ffffff;font-size:20px;font-weight:700;"/>
                       </td>
                     </tr>
 

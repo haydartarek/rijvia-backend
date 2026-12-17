@@ -26,6 +26,8 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
 import java.util.concurrent.CompletableFuture;
+import com.readyroad.readyroadbackend.testsupport.PostgresTestDatabase;
+import org.springframework.test.context.ContextConfiguration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
@@ -47,6 +49,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @SpringBootTest
 @ActiveProfiles("test")
+@ContextConfiguration(initializers = PostgresTestDatabase.class)
 @Import(TestDataSeederConfig.class)
 @TestPropertySource(properties = "spring.security.mode=dev")
 // ❌ Removed @Transactional to allow cleanup to persist
@@ -147,9 +150,11 @@ public class Phase6ConcurrencyIsolationBDDTest {
                 }
 
                 // Create test traffic sign
+                String signCode = "TEST-" + java.util.UUID.randomUUID().toString().substring(0, 8);
                 testSign = new RoadSign();
-                testSign.setSignCode("A10");
-                testSign.setNormalizedSignCode("A10");
+                testSign.setSignCode(signCode);
+                testSign.setImagePath("/images/signs/test.png");
+                testSign.setNormalizedSignCode(signCode);
                 testSign.setNameEn("Stop Sign");
                 testSign.setNameAr("إشارة قف");
                 testSign.setNameNl("Stopbord");

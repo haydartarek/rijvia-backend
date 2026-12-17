@@ -156,7 +156,7 @@ public record RoadSignDetailDto(
             );
         }
 
-        private static String resolveQuestion(
+        static String resolveQuestion(
                 RoadSignReferenceTextResolver resolver,
                 SignQuestionType questionType,
                 String value,

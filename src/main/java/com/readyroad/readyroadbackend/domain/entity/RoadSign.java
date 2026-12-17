@@ -57,44 +57,44 @@ public class RoadSign extends BaseEntity {
     @Column(name = "description_ar", columnDefinition = "TEXT")
     private String descriptionAr;
 
-    @Column(name = "summary_nl", columnDefinition = "LONGTEXT")
+    @Column(name = "summary_nl", columnDefinition = "TEXT")
     private String summaryNl;
 
-    @Column(name = "summary_en", columnDefinition = "LONGTEXT")
+    @Column(name = "summary_en", columnDefinition = "TEXT")
     private String summaryEn;
 
-    @Column(name = "summary_fr", columnDefinition = "LONGTEXT")
+    @Column(name = "summary_fr", columnDefinition = "TEXT")
     private String summaryFr;
 
-    @Column(name = "summary_ar", columnDefinition = "LONGTEXT")
+    @Column(name = "summary_ar", columnDefinition = "TEXT")
     private String summaryAr;
 
-    @Column(name = "driver_guidance_nl", columnDefinition = "LONGTEXT")
+    @Column(name = "driver_guidance_nl", columnDefinition = "TEXT")
     private String driverGuidanceNl;
 
-    @Column(name = "driver_guidance_en", columnDefinition = "LONGTEXT")
+    @Column(name = "driver_guidance_en", columnDefinition = "TEXT")
     private String driverGuidanceEn;
 
-    @Column(name = "driver_guidance_fr", columnDefinition = "LONGTEXT")
+    @Column(name = "driver_guidance_fr", columnDefinition = "TEXT")
     private String driverGuidanceFr;
 
-    @Column(name = "driver_guidance_ar", columnDefinition = "LONGTEXT")
+    @Column(name = "driver_guidance_ar", columnDefinition = "TEXT")
     private String driverGuidanceAr;
 
     @Convert(converter = StringListJsonConverter.class)
-    @Column(name = "exceptions_nl", columnDefinition = "LONGTEXT")
+    @Column(name = "exceptions_nl", columnDefinition = "TEXT")
     private List<String> exceptionsNl = new ArrayList<>();
 
     @Convert(converter = StringListJsonConverter.class)
-    @Column(name = "exceptions_en", columnDefinition = "LONGTEXT")
+    @Column(name = "exceptions_en", columnDefinition = "TEXT")
     private List<String> exceptionsEn = new ArrayList<>();
 
     @Convert(converter = StringListJsonConverter.class)
-    @Column(name = "exceptions_fr", columnDefinition = "LONGTEXT")
+    @Column(name = "exceptions_fr", columnDefinition = "TEXT")
     private List<String> exceptionsFr = new ArrayList<>();
 
     @Convert(converter = StringListJsonConverter.class)
-    @Column(name = "exceptions_ar", columnDefinition = "LONGTEXT")
+    @Column(name = "exceptions_ar", columnDefinition = "TEXT")
     private List<String> exceptionsAr = new ArrayList<>();
 
     @Column(name = "is_active", nullable = false)

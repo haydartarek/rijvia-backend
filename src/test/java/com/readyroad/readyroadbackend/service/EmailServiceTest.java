@@ -79,6 +79,7 @@ class EmailServiceTest {
                 .contains("<html lang=\"" + language + "\" dir=\"" + direction + "\">")
                 .contains(button)
                 .contains("href=\"" + link + "\"")
+                .contains("src=\"https://readyroad.example/images/logo-dark.png\"")
                 .contains("30")
                 .doesNotContain("{{");
     }

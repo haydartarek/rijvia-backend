@@ -20,6 +20,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import com.readyroad.readyroadbackend.testsupport.PostgresTestDatabase;
+import org.springframework.test.context.ContextConfiguration;
+import com.readyroad.readyroadbackend.testsupport.TestUsers;
+import com.readyroad.readyroadbackend.domain.repository.UserRepository;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -29,6 +33,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 @SpringBootTest
 @ActiveProfiles("test")
+@ContextConfiguration(initializers = PostgresTestDatabase.class)
 @Transactional
 @DisplayName("Story C2: Recommend Weak Areas - Integration Tests")
 public class StoryC2WeakAreasIntegrationTest {
@@ -52,9 +57,12 @@ public class StoryC2WeakAreasIntegrationTest {
     private Category signsCategory;
     private Category zonesCategory;
 
+    @Autowired
+    private UserRepository userRepository;
+
     @BeforeEach
     void setUp() {
-        testUserId = 1L;
+        testUserId = TestUsers.create(userRepository);
 
         // Create 5 test categories
         speedLimitsCategory = createCategory("C2_SPEED", "Speed Limits", 1);
@@ -178,12 +186,12 @@ public class StoryC2WeakAreasIntegrationTest {
     @DisplayName("@C2 user isolation is enforced")
     void userIsolationIsEnforced() {
         // Given: User 888 has their own progress
-        Long user888 = 888L;
+        Long user888 = TestUsers.create(userRepository);
         createProgress(user888, speedLimitsCategory.getId(), 20, 10, 50.0);
         createProgress(user888, parkingCategory.getId(), 20, 12, 60.0);
 
         // And: Another user (999) has different progress
-        Long user999 = 999L;
+        Long user999 = TestUsers.create(userRepository);
         createProgress(user999, speedLimitsCategory.getId(), 20, 18, 90.0);
         createProgress(user999, parkingCategory.getId(), 20, 19, 95.0);
 

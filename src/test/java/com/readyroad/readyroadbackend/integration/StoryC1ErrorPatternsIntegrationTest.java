@@ -27,6 +27,10 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import com.readyroad.readyroadbackend.testsupport.PostgresTestDatabase;
+import org.springframework.test.context.ContextConfiguration;
+import com.readyroad.readyroadbackend.testsupport.TestUsers;
+import com.readyroad.readyroadbackend.domain.repository.UserRepository;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -36,6 +40,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 @SpringBootTest
 @ActiveProfiles("test")
+@ContextConfiguration(initializers = PostgresTestDatabase.class)
 @Transactional
 @DisplayName("Story C1: View Error Patterns - Integration Tests")
 public class StoryC1ErrorPatternsIntegrationTest {
@@ -61,9 +66,12 @@ public class StoryC1ErrorPatternsIntegrationTest {
     private Long testUserId;
     private Category testCategory;
 
+    @Autowired
+    private UserRepository userRepository;
+
     @BeforeEach
     void setUp() {
-        testUserId = 1L;
+        testUserId = TestUsers.create(userRepository);
 
         // Create test category
         testCategory = new Category();
@@ -249,13 +257,13 @@ public class StoryC1ErrorPatternsIntegrationTest {
     @DisplayName("@C1 user isolation is enforced")
     void userIsolationIsEnforced() {
         // Given: User 888 has their own wrong attempts
-        Long user888 = 888L;
+        Long user888 = TestUsers.create(userRepository);
         for (int i = 0; i < 5; i++) {
             createWrongAttemptWithPattern(user888, TypicalErrorType.SIGN_CONFUSION);
         }
 
         // And: Another user (999) has different wrong attempts
-        Long user999 = 999L;
+        Long user999 = TestUsers.create(userRepository);
         for (int i = 0; i < 10; i++) {
             createWrongAttemptWithPattern(user999, TypicalErrorType.SPEED_LIMIT_ERROR);
         }
@@ -296,7 +304,7 @@ public class StoryC1ErrorPatternsIntegrationTest {
     @Test
     @DisplayName("@C1 compares the last two completed attempts and remains idempotent")
     void comparesRecentCompletedAttempts() {
-        Long userId = 444L;
+        Long userId = TestUsers.create(userRepository);
         Instant now = Instant.now();
         createCompletedAttempt(
                 userId,
@@ -339,7 +347,7 @@ public class StoryC1ErrorPatternsIntegrationTest {
     @Test
     @DisplayName("@C1 reports insufficient comparison data for one completed attempt")
     void reportsInsufficientDataForOneAttempt() {
-        Long userId = 445L;
+        Long userId = TestUsers.create(userRepository);
         createCompletedAttempt(
                 userId,
                 Instant.now(),

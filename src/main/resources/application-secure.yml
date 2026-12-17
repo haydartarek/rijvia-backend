@@ -6,28 +6,12 @@ spring:
   application:
     name: readyroad-secure
 
-  datasource:
-    url: jdbc:mysql://localhost:3306/readyroad_prod?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true&characterEncoding=UTF-8&useUnicode=true
-    username: ${DB_USERNAME:}
-    password: ${DB_PASSWORD:}
-    driver-class-name: com.mysql.cj.jdbc.Driver
-
   jpa:
-    hibernate:
-      ddl-auto: none
     open-in-view: false
     show-sql: false
     properties:
       hibernate:
         format_sql: false
-
-  flyway:
-    enabled: true
-    baseline-on-migrate: true
-    locations: classpath:db/migration
-    url: jdbc:mysql://localhost:3306/readyroad_prod?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true&characterEncoding=UTF-8&useUnicode=true
-    user: ${DB_USERNAME:}
-    password: ${DB_PASSWORD:}
 
   security:
     mode: secure

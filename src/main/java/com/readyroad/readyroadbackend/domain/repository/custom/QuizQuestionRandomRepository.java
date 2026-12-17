@@ -24,7 +24,7 @@ public interface QuizQuestionRandomRepository {
 
     List<QuizQuestion> findTheoryQuestionBankCandidates(String languageCode);
 
-    List<QuizQuestion> findCooldownEligibleTheoryQuestions(
+    List<Long> findCooldownEligibleTheoryQuestionIds(
             Long userId,
             String languageCode,
             LocalDateTime cooldownCutoff);

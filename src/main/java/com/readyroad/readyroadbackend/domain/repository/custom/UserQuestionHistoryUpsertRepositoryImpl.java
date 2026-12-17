@@ -22,18 +22,7 @@ public class UserQuestionHistoryUpsertRepositoryImpl implements UserQuestionHist
                  1, 0, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
             """;
 
-    private static final String MYSQL_PRESENTED_UPSERT = PRESENTED_INSERT + """
-            ON DUPLICATE KEY UPDATE
-                question_type = :questionType,
-                last_presented_at = :presentedAt,
-                times_presented = times_presented + 1,
-                last_shown_at = :presentedAt,
-                last_shown_type = :presentationContext,
-                times_shown = times_shown + 1,
-                updated_at = CURRENT_TIMESTAMP
-            """;
-
-    private static final String POSTGRESQL_PRESENTED_UPSERT = PRESENTED_INSERT + """
+    private static final String PRESENTED_UPSERT = PRESENTED_INSERT + """
             ON CONFLICT (user_id, question_ref_id) DO UPDATE SET
                 question_type = EXCLUDED.question_type,
                 last_presented_at = EXCLUDED.last_presented_at,
@@ -59,19 +48,7 @@ public class UserQuestionHistoryUpsertRepositoryImpl implements UserQuestionHist
                  CASE WHEN :isCorrect THEN 0 ELSE 1 END, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
             """;
 
-    private static final String MYSQL_ANSWERED_UPSERT = ANSWERED_INSERT + """
-            ON DUPLICATE KEY UPDATE
-                question_type = :questionType,
-                answered_at = :answeredAt,
-                is_correct = :isCorrect,
-                last_answer_correct = :isCorrect,
-                time_taken_seconds = :timeTaken,
-                times_correct = times_correct + CASE WHEN :isCorrect THEN 1 ELSE 0 END,
-                times_wrong = times_wrong + CASE WHEN :isCorrect THEN 0 ELSE 1 END,
-                updated_at = CURRENT_TIMESTAMP
-            """;
-
-    private static final String POSTGRESQL_ANSWERED_UPSERT = ANSWERED_INSERT + """
+    private static final String ANSWERED_UPSERT = ANSWERED_INSERT + """
             ON CONFLICT (user_id, question_ref_id) DO UPDATE SET
                 question_type = EXCLUDED.question_type,
                 answered_at = EXCLUDED.answered_at,
@@ -86,11 +63,9 @@ public class UserQuestionHistoryUpsertRepositoryImpl implements UserQuestionHist
             """;
 
     private final NamedParameterJdbcTemplate jdbcTemplate;
-    private final DatabaseDialectResolver dialectResolver;
 
     public UserQuestionHistoryUpsertRepositoryImpl(DataSource dataSource) {
         this.jdbcTemplate = new NamedParameterJdbcTemplate(dataSource);
-        this.dialectResolver = new DatabaseDialectResolver(dataSource);
     }
 
     @Override
@@ -103,9 +78,7 @@ public class UserQuestionHistoryUpsertRepositoryImpl implements UserQuestionHist
         MapSqlParameterSource parameters = baseParameters(userId, questionId)
                 .addValue("presentedAt", presentedAt)
                 .addValue("presentationContext", presentationContext);
-        jdbcTemplate.update(
-                isPostgreSql() ? POSTGRESQL_PRESENTED_UPSERT : MYSQL_PRESENTED_UPSERT,
-                parameters);
+        jdbcTemplate.update(PRESENTED_UPSERT, parameters);
     }
 
     @Override
@@ -120,7 +93,7 @@ public class UserQuestionHistoryUpsertRepositoryImpl implements UserQuestionHist
                 .addValue("answeredAt", answeredAt)
                 .addValue("isCorrect", isCorrect)
                 .addValue("timeTaken", timeTaken);
-        jdbcTemplate.update(isPostgreSql() ? POSTGRESQL_ANSWERED_UPSERT : MYSQL_ANSWERED_UPSERT, parameters);
+        jdbcTemplate.update(ANSWERED_UPSERT, parameters);
     }
 
     private MapSqlParameterSource baseParameters(Long userId, Long questionId) {
@@ -128,9 +101,5 @@ public class UserQuestionHistoryUpsertRepositoryImpl implements UserQuestionHist
                 .addValue("userId", userId)
                 .addValue("questionId", questionId)
                 .addValue("questionType", THEORY_SOURCE);
-    }
-
-    private boolean isPostgreSql() {
-        return dialectResolver.dialect() == DatabaseDialectResolver.DatabaseDialect.POSTGRESQL;
     }
 }

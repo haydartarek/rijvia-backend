@@ -14,10 +14,12 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Queue;
 import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
@@ -68,10 +70,18 @@ public class TheoryExamQuestionAllocator {
 
     @Transactional(readOnly = true)
     public Allocation allocate(Long userId, String languageCode, LocalDateTime cooldownCutoff) {
-        return allocateEligibleQuestions(
-                questionRepository.findTheoryQuestionBankCandidates(languageCode),
-                questionRepository.findCooldownEligibleTheoryQuestions(userId, languageCode, cooldownCutoff),
-                languageCode);
+        List<QuizQuestion> bank = questionRepository.findTheoryQuestionBankCandidates(languageCode);
+        Map<Long, QuizQuestion> loaded = new HashMap<>();
+        bank.forEach(question -> loaded.put(question.getId(), question));
+        // The learner's list is the bank minus recently answered questions, least seen first.
+        // Only its IDs are needed: loading the same questions again slowed every exam start.
+        List<QuizQuestion> userAvailable = questionRepository
+                .findCooldownEligibleTheoryQuestionIds(userId, languageCode, cooldownCutoff)
+                .stream()
+                .map(loaded::get)
+                .filter(Objects::nonNull)
+                .toList();
+        return allocateEligibleQuestions(bank, userAvailable, languageCode);
     }
 
     Allocation allocateEligibleQuestions(List<QuizQuestion> candidates) {

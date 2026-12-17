@@ -1,6 +1,8 @@
 package com.readyroad.readyroadbackend.dto.response;
 
 import java.util.List;
+import java.util.Map;
+import com.fasterxml.jackson.annotation.JsonInclude;
 
 /**
  * Lesson detail response — includes all pages. Used for the single-lesson
@@ -20,5 +22,7 @@ public record LessonDetailResponse(
         String descriptionAr,
         int displayOrder,
         int estimatedMinutes,
-        List<LessonPageResponse> pages) {
+        List<LessonPageResponse> pages,
+        @JsonInclude(JsonInclude.Include.NON_EMPTY)
+        Map<String, Map<String, String>> publishedSeo) {
 }
